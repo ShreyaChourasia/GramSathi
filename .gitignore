@@ -1,0 +1,34 @@
+# Data — NEVER commit. See DATA RULES in CLAUDE.md.
+data/
+
+# Experiment tracking
+mlruns/
+results/
+logs/
+
+# External repos (e.g. KUTS)
+third_party/
+
+# Models and exported artefacts
+models/
+*.onnx
+*.pt
+*.bin
+*.safetensors
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Secrets and local config
+.env
+.env.*
+
+# OS
+.DS_Store
