@@ -1,5 +1,7 @@
 # Data — NEVER commit. See DATA RULES in CLAUDE.md.
-data/
+# Leading slash anchors this to the repo root: an unanchored `data/` would also
+# match src/gramsaathi/data/ and silently drop the data package from git.
+/data/
 
 # Experiment tracking
 mlruns/

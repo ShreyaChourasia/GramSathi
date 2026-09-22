@@ -1,0 +1,66 @@
+# Maps published triage scales to GramSaathi colours.
+#
+# DRAFT — not clinically validated. See docs/CLINICAL_REVIEW.md.
+# Both mappings below are the provisional ones from docs/BUILD_PLAN.md. They are
+# the single most consequential clinical assumption in the whole project: every
+# label we train on and every metric we report depends on them.
+
+status: draft_needs_clinician_signoff
+
+esi:
+  id: CR-001
+  name: "ESI (Emergency Severity Index, 1-5) to GramSaathi colour"
+  scale: ESI
+  description: >
+    ESI is assigned by a triage nurse in a US emergency department and encodes
+    both acuity and expected resource use. Used by MIMIC-IV-ED (`triage.acuity`).
+  source: >
+    Provisional mapping proposed in docs/BUILD_PLAN.md. Not taken from any
+    published ESI-to-referral crosswalk. source: TODO - clinician to confirm or
+    replace.
+  status: draft_needs_clinician_signoff
+  mapping:
+    1: RED      # immediate life-saving intervention required
+    2: RED      # high risk / severe distress
+    3: YELLOW   # multiple resources expected, stable
+    4: GREEN    # one resource expected
+    5: GREEN    # no resources expected
+  open_questions:
+    - >
+      ESI 3 is a wide band. Some ESI 3 patients are genuinely unwell and some
+      are not. Mapping all of them to YELLOW may under-refer the sick tail.
+      Should any ESI 3 sub-group map to RED?
+    - >
+      ESI encodes expected *resource use* in a well-resourced US ED. A village
+      in India has different resources, so the same clinical state may warrant a
+      different action. Does this weaken ESI as a training label for our setting?
+
+ktas:
+  id: CR-002
+  name: "KTAS (Korean Triage and Acuity Scale, 1-5) to GramSaathi colour"
+  scale: KTAS
+  description: >
+    KTAS is adapted from CTAS and assigned by trained triage staff. Used by the
+    Kaggle "Emergency Service - Triage Application" dataset (`KTAS_expert`).
+  source: >
+    Provisional mapping proposed in docs/BUILD_PLAN.md, mirroring the ESI
+    mapping on the assumption the two 1-5 scales are broadly comparable.
+    source: TODO - clinician to confirm that assumption or supply a different
+    mapping.
+  status: draft_needs_clinician_signoff
+  mapping:
+    1: RED      # resuscitation
+    2: RED      # emergency
+    3: YELLOW   # urgent
+    4: GREEN    # less urgent
+    5: GREEN    # non-urgent
+  open_questions:
+    - >
+      Is KTAS level N clinically equivalent to ESI level N? We currently assume
+      so. If they are not comparable, pooling the two datasets for training
+      would inject systematic label noise.
+
+# Colours the system may emit but which never appear as a dataset label.
+# GREY is produced by the abstention mechanism (Phase 4), not by any scale.
+non_label_colours:
+  - GREY

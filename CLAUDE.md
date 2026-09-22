@@ -163,9 +163,10 @@ GramSathi/
 
 ## Current status  (update at the end of every phase)
 
-- Current phase: **0 — complete.** Next up: Phase 1 (data layer).
-- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 10 passed, 1 skipped; `make lint` → clean.
-- Data available: **none on disk yet.** MIMIC-IV-ED demo not downloaded (drop the ZIP in the project root, run `make data-demo`). KTAS: not yet. Full MIMIC: PhysioNet application pending.
+- Current phase: **1 — complete.** Next up: Phase 2 (evaluation harness and baselines).
+- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 54 passed, 1 skipped; `make lint` → clean.
+- Data available: **none on disk yet.** Loaders are written and tested against fixtures; MIMIC-IV-ED demo not downloaded (drop the ZIP in the project root, run `make data-demo`). KTAS: not yet (`data/raw/ktas/data.csv`). Full MIMIC: PhysioNet application pending.
+- Clinical items awaiting review: **CR-001** (ESI→colour), **CR-002** (KTAS→colour) — see `docs/CLINICAL_REVIEW.md`, which now carries three priority questions.
 - Clinical co-investigator: **not yet confirmed** — all clinical content is draft.
 - Ollama: **installed (0.34.0), not yet verified**; `llama3.1:8b` not pulled. Phase 5.
 - Flutter: not installed. Phase 8.
@@ -178,5 +179,6 @@ GramSathi/
 - Format: `make format`
 - Layout: `make tree`
 - Unpack demo data: `make data-demo`
+- Build dataset: `uv run python scripts/build_dataset.py` (prints aggregates only; safe on credentialed data)
 
 No need to activate the venv — every target runs through `uv run`.

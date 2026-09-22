@@ -73,3 +73,109 @@ temporal split is added once full MIMIC-IV-ED is approved.
 produce splits too small to mean anything. Patient grouping (no patient in two splits)
 is the property that matters now; temporal holdout is the stronger test we add when
 there is enough data to support it.
+
+---
+
+## D-005 — Splits assign patients by hash, not by shuffle
+
+**Date:** 2026-09-22 · **Phase:** 1
+
+**Decision:** `split_by_patient` maps each `patient_id` through SHA-256 into [0, 1)
+and cuts that line at the split fractions.
+
+**Alternatives considered:**
+- Shuffle the patient list with a seeded RNG and slice it — the obvious approach.
+- scikit-learn's `GroupShuffleSplit` — same behaviour, extra dependency in the path.
+
+**Why:** Two properties a shuffle does not have. (1) *Stability as data grows*: when
+full MIMIC arrives, a patient already in the test set stays in the test set, so a model
+evaluated on the demo remains comparable to one evaluated later. A shuffle reassigns
+everyone the moment the input list changes. (2) *Order independence*: the result does
+not depend on the order rows came off disk. Both are tested.
+
+**Cost:** realised split sizes are only approximately the nominal fractions on small
+data. Accepted — the printed counts are the truth, and the error shrinks as n grows.
+
+---
+
+## D-006 — KTAS sex encoding is not trusted by default
+
+**Date:** 2026-09-22 · **Phase:** 1
+
+**Decision:** `load_ktas(..., trust_sex_encoding=False)` is the default, so `sex` loads
+as `None` until the encoding is confirmed.
+
+**Alternatives considered:** assume 1=female, 2=male (the common convention) and note it
+in the data card — rejected.
+
+**Why:** The Kaggle download does not document the encoding. If the guess is inverted,
+the error is silent, systematic and correlated with the label, and it would corrupt any
+sex-conditional danger-sign rule (pregnancy rules especially) in a way no test would
+catch. A missing field is honest and Hard Rule 7 already tells us how to handle it; a
+wrong field is not recoverable after the fact. Flip the flag once confirmed against the
+dataset's paper.
+
+---
+
+## D-007 — Implausible vitals are dropped, never repaired
+
+**Date:** 2026-09-22 · **Phase:** 1
+
+**Decision:** `_plausible()` discards values outside wide physiological ranges (e.g.
+heart rate outside 20–250), leaving the field missing.
+
+**Alternatives considered:** clip to the range boundary; impute the median; keep as-is.
+
+**Why:** Clipping and imputation both invent a number, which Hard Rule 7 forbids;
+worse, a clipped value looks like a real measurement to everything downstream. Keeping
+a heart rate of 900 lets a recording error drive a triage decision. Dropping leaves the
+field missing, which the prompt builder already handles correctly by omission.
+
+The ranges are deliberately **wide**: the goal is removing the impossible, not
+normalising away the abnormal. An abnormal vital is the signal we want.
+
+---
+
+## D-008 — GREY is not orderable
+
+**Date:** 2026-09-22 · **Phase:** 1
+
+**Decision:** `core.labels.rank()` raises `ValueError` on GREY, and `PatientRecord`
+rejects GREY as a label.
+
+**Alternatives considered:** give GREY a rank (0, or between YELLOW and RED) so that
+`max()` always works.
+
+**Why:** GREY means "the system abstained", which is a different kind of answer from a
+severity, not a point on the scale. Any rank we picked would be wrong somewhere: rank 0
+would let Hard Rule 2's `max()` clamp silently turn a RED into a GREY; a high rank would
+make abstention look like escalation in every metric. Raising forces each call site to
+handle abstention explicitly, which is what we actually want.
+
+---
+
+## D-009 — `.gitignore` data exclusion is anchored to the repo root
+
+**Date:** 2026-09-22 · **Phase:** 1
+
+**Decision:** The dataset exclusion is `/data/`, not `data/`, and
+`tests/test_repo_hygiene.py` fails if any file under `src/`, `tests/`, `scripts/` or
+`configs/` is excluded by an ignore rule.
+
+**What happened:** Phase 0 wrote `data/`. In gitignore syntax a pattern with no leading
+slash matches a directory of that name **at any depth**, so it also matched
+`src/gramsaathi/data/` — the entire data package was silently excluded from git.
+Everything imported, every test passed, and `make lint` was clean, because the files
+were present on disk. The loss would only have appeared on a fresh clone, probably
+weeks later.
+
+**Why the test and not just the fix:** the failure mode is *silent success*. Nothing in
+a normal workflow reveals it, so the fix needs a guard that does. The guard checks for
+files that are **ignored**, not files that are merely untracked — a newly written file
+is legitimately untracked until staged, but a source file matching an ignore pattern is
+always a bug. Verified by reintroducing the bug and watching the test name all six
+affected files.
+
+**Also worth noting:** `data/` being ignored is itself a DATA RULES requirement, so the
+same test asserts the root `data/` directory *is* still ignored. Fixing one must not
+break the other.
