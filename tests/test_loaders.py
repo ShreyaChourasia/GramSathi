@@ -212,3 +212,45 @@ def test_summarise_reports_aggregates_only(tmp_path: Path) -> None:
     flat = repr(report)
     for phrase in ("Chest pain", "Shortness of breath", "Headache", "Sore throat"):
         assert phrase not in flat
+
+
+# --- mixed temperature units ----------------------------------------------
+
+
+def test_temperature_unit_is_decided_per_value() -> None:
+    """MIMIC's temperature column is mixed in practice, not uniformly Fahrenheit.
+
+    The demo contains exactly one Celsius reading (36.5) among 195 Fahrenheit
+    ones. A blanket conversion turns it into 2.5 C, which then looks implausible
+    and is silently dropped — so blind conversion deletes the Celsius rows.
+    """
+    from gramsaathi.data.loaders import _normalise_temperature
+
+    assert _normalise_temperature(98.6) == pytest.approx(37.0)  # Fahrenheit
+    assert _normalise_temperature(36.5) == pytest.approx(36.5)  # already Celsius
+    assert _normalise_temperature(None) is None
+
+    # A Celsius-recorded fever must survive — these are the patients that matter.
+    assert _normalise_temperature(38.9) == pytest.approx(38.9)
+    assert _normalise_temperature(102.0) == pytest.approx(38.9)
+
+
+def test_celsius_reading_is_not_lost_by_conversion(tmp_path: Path) -> None:
+    """End-to-end: a Celsius row must arrive as a usable vital, not as None."""
+    target = tmp_path / "mixed"
+    target.mkdir()
+    (target / "triage.csv").write_text(
+        "subject_id,stay_id,temperature,heartrate,resprate,o2sat,sbp,dbp,pain,acuity,"
+        "chiefcomplaint\n"
+        "1,1,98.6,80,16,98,120,80,3,3,Fahrenheit row\n"
+        "2,2,38.9,80,16,98,120,80,3,2,Celsius fever row\n",
+        encoding="utf-8",
+    )
+    (target / "edstays.csv").write_text(
+        "subject_id,stay_id,gender,arrival_transport\n1,1,M,WALK IN\n2,2,F,AMBULANCE\n",
+        encoding="utf-8",
+    )
+
+    by_id = {r.record_id: r for r in load_mimic_ed(target, source_name="mix")}
+    assert by_id["mix:1"].vitals.temperature_c == pytest.approx(37.0)
+    assert by_id["mix:2"].vitals.temperature_c == pytest.approx(38.9)

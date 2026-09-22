@@ -179,3 +179,38 @@ affected files.
 **Also worth noting:** `data/` being ignored is itself a DATA RULES requirement, so the
 same test asserts the root `data/` directory *is* still ignored. Fixing one must not
 break the other.
+
+---
+
+## D-010 — Temperature unit is decided per value, not per column
+
+**Date:** 2026-09-22 · **Phase:** 1 (found when the real demo data arrived)
+
+**Decision:** `_normalise_temperature()` treats a reading below 50 as Celsius and at or
+above 50 as Fahrenheit, rather than converting the whole column.
+
+**What we found:** MIMIC-IV-ED documents `triage.temperature` as Fahrenheit, and Phase 1
+converted on that basis. Loading the real demo showed the column minimum was **36.5** —
+a Celsius value sitting among 195 Fahrenheit ones. The blanket conversion turned it into
+2.5 °C, which the plausibility filter then discarded as impossible.
+
+**Why this mattered more than one lost row:** the failure is silent and *biased*. A
+Celsius-recorded fever of 38.9 converts to 3.8 and disappears, so blanket conversion
+preferentially deletes exactly the febrile patients the danger-sign rules care about.
+On the demo that is one record; on full MIMIC-IV-ED (~425k stays) it could be thousands,
+and nothing in the output would have indicated a problem.
+
+**Why the per-value rule is safe:** the two plausible ranges do not overlap. A human body
+temperature in Celsius is roughly 25–45; the same range in Fahrenheit is 77–113. Any real
+reading falls unambiguously on one side of 50, so there is no case where the rule has to
+guess.
+
+**Alternatives considered:** trust the documentation and drop the odd values — rejected,
+that is the silent-bias behaviour above. Infer the unit per dataset from the column
+median — rejected, it gets the majority right and every minority row wrong, which is the
+same failure in a different shape.
+
+**General lesson, worth repeating in later phases:** the plausibility filter *masked*
+this bug by quietly removing its evidence. Filters that discard bad values should be
+paired with a look at what they discarded — which is why `build_dataset.py` now prints
+coverage counts per vital.

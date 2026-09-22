@@ -4,7 +4,7 @@ What data GramSaathi uses, where it comes from, what it contains and — most
 importantly — what it cannot tell us. **Aggregates only.** No row-level content
 appears here or in any script output.
 
-Last updated: 2026-09-22 (Phase 1).
+Last updated: 2026-09-22 (Phase 1, after loading the real demo).
 
 ---
 
@@ -12,16 +12,49 @@ Last updated: 2026-09-22 (Phase 1).
 
 | Dataset | Access | On disk? | Label | n |
 |---|---|---|---|---|
-| MIMIC-IV-ED **demo** 2.2 | Open access | **not yet downloaded** | `triage.acuity` (ESI 1–5) | ~100 patients |
+| MIMIC-IV-ED **demo** 2.2 | Open access | **yes**, checksums verified | `triage.acuity` (ESI 1–5) | **222 stays / 64 patients** |
 | MIMIC-IV-ED **full** | Credentialed (PhysioNet DUA) | application pending | ESI 1–5 | ~425k stays |
 | MIMIC-IV-Ext CDS | Credentialed (PhysioNet DUA) | not obtained | — | — |
 | KTAS (Kaggle) | Open | **not yet downloaded** | `KTAS_expert` (KTAS 1–5) | 1,267 rows |
 | Negation stress set | Ours, hand-written | Phase 3 | expected assertion per concept | ~60 |
 | Clinical vignettes | Ours, clinician-written | Phase 9 | expected colour | TBD |
 
-**Nothing is on disk yet.** Every number in this card that describes contents is
-marked as expected-from-documentation rather than measured; `scripts/build_dataset.py`
-prints the measured versions once data is present.
+The MIMIC demo is on disk at `data/raw/mimic-iv-ed-demo-2.2/`; all seven files pass
+their published SHA-256 checksums. Numbers below marked **measured** come from
+`scripts/build_dataset.py`. KTAS is not yet downloaded.
+
+### Measured: MIMIC-IV-ED demo
+
+222 ED stays, 64 patients (3.5 stays per patient — which is why splits group on person).
+
+| Raw ESI acuity | n | → colour |
+|---|---|---|
+| 1 | 18 | RED |
+| 2 | 97 | RED |
+| 3 | 90 | YELLOW |
+| 4 | 2 | GREEN |
+| 5 | **0** | GREEN |
+| missing | 15 | unlabelled |
+
+**This distribution is severely skewed and is not representative of an emergency
+department.** 52% RED against roughly 25% in full MIMIC-IV-ED; GREEN is essentially
+absent. The MIMIC-IV demo selects 100 patients who were hospital inpatients, so the ED
+encounters attached to them are systematically sicker than a real ED case mix.
+
+Consequences that matter downstream:
+
+- **GREEN has 2 examples in the entire dataset**, both in the train split. The val and
+  test splits contain **zero** GREEN, so per-class recall and precision for GREEN are
+  undefined there, and any macro-averaged metric computed on the demo is meaningless.
+  `build_dataset.py` prints this as a warning on every run.
+- **15 records have no `acuity`** and load unlabelled. They are written to parquet with
+  `colour = None` and must be filtered before training or metrics.
+- Class weighting, calibration and the GREY threshold cannot be tuned on this data at
+  all — there is nothing to tune them against.
+
+Vital-sign coverage (measured, % of 222 records): temperature 88%, heart rate 89%,
+respiratory rate 90%, SpO2 89%, systolic BP 90%, diastolic BP 89%, pain 82%. Median
+temperature 36.7 °C — the quick check that unit handling is correct.
 
 ---
 
@@ -51,13 +84,21 @@ anything.** Every such result is labelled *pipeline check only*.
   table (`anchor_age`), which the ED dataset does not ship. Every MIMIC record has
   `age_years = None`. *Consequence:* age-conditional danger-sign rules (Phase 3) can
   never fire on MIMIC data, which limits what MIMIC can validate about them.
-- **Temperature is Fahrenheit** and is converted to Celsius on load. Verify from the
-  `build_dataset.py` output: median temperature should sit near **37 °C**. If it
-  reads ~98, the conversion did not happen.
-- **`pain` is free text.** Values like `denies` appear; anything non-numeric becomes
-  missing, never 0.
-- **`acuity` can be blank.** Such records load as unlabelled (`colour = None`) and
-  must be excluded from training and metrics, not filled in.
+- **Temperature is recorded in MIXED units.** MIMIC documents `triage.temperature` as
+  Fahrenheit, and it mostly is (195 of 196 demo values, range 95.6–100.3 °F) — but the
+  demo also contains one value of **36.5, which is Celsius**. Converting the whole
+  column blindly turns that into 2.5 °C, which then looks implausible and is silently
+  discarded. So a blanket conversion quietly deletes the Celsius-recorded rows,
+  including any febrile ones. `_normalise_temperature()` therefore decides per value,
+  which is unambiguous because the plausible Celsius (25–45) and Fahrenheit (77–113)
+  ranges do not overlap. See decisions.md D-010.
+  Sanity check from the build output: median temperature should sit near **37 °C**.
+- **`pain` is free text and out of range.** The demo contains `unable`, `UA`,
+  `Critical`, `uta`, `ett`, `o` (12 non-numeric values), plus **seven values of 13 on a
+  0–10 scale**. All become missing, never 0.
+- **`acuity` can be blank** — 15 of 222 in the demo. Such records load as unlabelled
+  (`colour = None`) and must be excluded from training and metrics, not filled in.
+- **Other out-of-range values exist**: diastolic BP reaches 879 in the demo. Dropped.
 - Multiple ED stays per patient are common — this is exactly why splits group on
   `subject_id`.
 

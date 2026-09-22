@@ -128,8 +128,30 @@ def _clean_vitals(
     )
 
 
-def _fahrenheit_to_celsius(f: float | None) -> float | None:
-    return None if f is None else round((f - 32.0) * 5.0 / 9.0, 1)
+# Below this value a body temperature can only be Celsius; above it, only
+# Fahrenheit. The two physiological ranges do not overlap: a plausible Celsius
+# body temperature is roughly 25-45 C, whose Fahrenheit equivalent is 77-113 F.
+# Any real reading therefore falls unambiguously on one side of 50.
+_CELSIUS_FAHRENHEIT_BOUNDARY = 50.0
+
+
+def _normalise_temperature(value: float | None) -> float | None:
+    """Return a Celsius temperature, whichever unit the source recorded it in.
+
+    MIMIC-IV-ED documents `triage.temperature` as Fahrenheit, but the column is
+    mixed in practice: the demo contains one Celsius reading among 195
+    Fahrenheit ones. Converting blindly turns 36.5 C into 2.5 C, which then
+    looks implausible and is silently dropped — so a blanket conversion quietly
+    deletes exactly the Celsius-recorded rows, including any febrile ones.
+
+    Deciding per value rather than per column is safe here because the two
+    plausible ranges do not overlap (see the boundary constant above).
+    """
+    if value is None:
+        return None
+    if value < _CELSIUS_FAHRENHEIT_BOUNDARY:
+        return round(value, 1)  # already Celsius
+    return round((value - 32.0) * 5.0 / 9.0, 1)
 
 
 # --------------------------------------------------------------------------
@@ -194,7 +216,7 @@ def load_mimic_ed(root: Path | str, source_name: str | None = None) -> list[Pati
                     ArrivalMode.UNKNOWN,
                 ),
                 vitals=_clean_vitals(
-                    temperature_c=_fahrenheit_to_celsius(_num(row, "temperature")),
+                    temperature_c=_normalise_temperature(_num(row, "temperature")),
                     heart_rate=_num(row, "heartrate"),
                     resp_rate=_num(row, "resprate"),
                     spo2=_num(row, "o2sat"),
@@ -283,7 +305,7 @@ def load_ktas(
                     else ArrivalMode.UNKNOWN
                 ),
                 vitals=_clean_vitals(
-                    temperature_c=_num(row, "BT"),
+                    temperature_c=_normalise_temperature(_num(row, "BT")),  # KTAS records C
                     heart_rate=_num(row, "HR"),
                     resp_rate=_num(row, "RR"),
                     spo2=_num(row, "Saturation"),

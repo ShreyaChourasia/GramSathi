@@ -24,10 +24,13 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 import pandas as pd  # noqa: E402
 
+from gramsaathi.core.labels import SEVERITY_ORDER  # noqa: E402
 from gramsaathi.data.io import write_parquet  # noqa: E402
 from gramsaathi.data.loaders import load_ktas, load_mimic_ed, summarise  # noqa: E402
 from gramsaathi.data.schema import PatientRecord  # noqa: E402
 from gramsaathi.data.splits import assert_no_patient_leak, split_by_patient  # noqa: E402
+
+SEVERITY_COLOURS = [c.value for c in SEVERITY_ORDER]
 
 DEFAULT_MIMIC_DEMO = REPO_ROOT / "data" / "raw" / "mimic-iv-ed-demo-2.2"
 DEFAULT_KTAS = REPO_ROOT / "data" / "raw" / "ktas" / "data.csv"
@@ -77,6 +80,40 @@ def _print_summary(title: str, records: list[PatientRecord]) -> None:
     print(f"  with >=1 vital recorded: {with_vitals} ({100 * with_vitals / n:.0f}%)")
     print()
     _print_vitals_coverage(records)
+
+
+def _print_warnings(records: list[PatientRecord], summary: dict[str, dict[str, int]]) -> None:
+    """Flag conditions that would silently corrupt downstream metrics.
+
+    These are printed loudly rather than raised, because on a tiny demo they are
+    expected and on full data they may be real. Either way the person running
+    this must see them before trusting any number computed afterwards.
+    """
+    problems: list[str] = []
+
+    unlabelled = sum(1 for r in records if r.colour is None)
+    if unlabelled:
+        problems.append(
+            f"{unlabelled} record(s) have no usable label and are written to parquet "
+            f"with colour=None. Training and metrics MUST filter these out."
+        )
+
+    for colour in SEVERITY_COLOURS:
+        empty = [name for name, stats in summary.items() if stats.get(colour, 0) == 0]
+        if empty:
+            total = sum(stats.get(colour, 0) for stats in summary.values())
+            problems.append(
+                f"{colour} is absent from: {', '.join(empty)} (only {total} in the whole "
+                f"dataset). Per-class recall/precision for {colour} is undefined there."
+            )
+
+    if not problems:
+        return
+
+    print("\nWARNINGS")
+    print(RULE)
+    for problem in problems:
+        print(f"  ! {problem}")
 
 
 def main() -> int:
@@ -129,6 +166,8 @@ def main() -> int:
     summary = result.summary()
     for name, stats in summary.items():
         print(f"  {name:<6} {json.dumps(stats)}")
+
+    _print_warnings(records, summary)
 
     print(f"\nWRITING to {args.out_dir}")
     print(RULE)

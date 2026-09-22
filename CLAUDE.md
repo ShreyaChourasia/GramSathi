@@ -164,8 +164,9 @@ GramSathi/
 ## Current status  (update at the end of every phase)
 
 - Current phase: **1 — complete.** Next up: Phase 2 (evaluation harness and baselines).
-- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 54 passed, 1 skipped; `make lint` → clean.
-- Data available: **none on disk yet.** Loaders are written and tested against fixtures; MIMIC-IV-ED demo not downloaded (drop the ZIP in the project root, run `make data-demo`). KTAS: not yet (`data/raw/ktas/data.csv`). Full MIMIC: PhysioNet application pending.
+- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 57 passed, 0 skipped; `make lint` → clean.
+- Data available: **MIMIC-IV-ED demo loaded** at `data/raw/mimic-iv-ed-demo-2.2/` (checksums verified) — 222 stays / 64 patients, processed into `data/processed/{train,val,test}.parquet`. KTAS: **not yet** (`data/raw/ktas/data.csv`). Full MIMIC: PhysioNet application pending.
+- **Demo caveats that constrain Phase 2:** label distribution is severely skewed (52% RED); **GREEN has only 2 examples, both in train — val and test have zero**, so macro-averaged metrics on the demo are meaningless, not merely weak. 15 records are unlabelled and must be filtered. `build_dataset.py` prints both as warnings.
 - Clinical items awaiting review: **CR-001** (ESI→colour), **CR-002** (KTAS→colour) — see `docs/CLINICAL_REVIEW.md`, which now carries three priority questions.
 - Clinical co-investigator: **not yet confirmed** — all clinical content is draft.
 - Ollama: **installed (0.34.0), not yet verified**; `llama3.1:8b` not pulled. Phase 5.

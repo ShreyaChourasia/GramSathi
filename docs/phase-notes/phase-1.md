@@ -1,6 +1,6 @@
 # Phase 1 — Data layer
 
-**Date:** 2026-09-22 · **Status:** complete (no real data on disk yet)
+**Date:** 2026-09-22 · **Status:** complete; re-verified against the real MIMIC demo
 
 ---
 
@@ -26,7 +26,7 @@ that RQ1 is built on.
 | `configs/colour_mapping.yaml` | CR-001 (ESI) and CR-002 (KTAS), both draft. |
 | `docs/data_card.md` | Sources, handling rules, field notes, and seven honest limitations. |
 
-Tests: **54 passed, 1 skipped**, lint clean. The skip is still the absent demo data.
+Tests: **57 passed, 0 skipped**, lint clean.
 
 ---
 
@@ -143,3 +143,74 @@ and reading the KUTS repository to write `docs/kuts_notes.md`.
 Worth knowing before you start: Phase 2 wants baselines run on data, so downloading the
 demo now would let it produce a real (if meaningless) results table rather than a
 skipped one.
+
+
+---
+
+## Addendum — what the real demo data changed
+
+The MIMIC-IV-ED demo arrived after the phase was first written. It was moved to the
+documented location `data/raw/mimic-iv-ed-demo-2.2/` and all seven files verified
+against the published SHA-256 checksums. Loading it found one real bug and two facts
+that constrain Phase 2.
+
+### The bug: temperature units are mixed
+
+Phase 1 converted `triage.temperature` from Fahrenheit, following MIMIC's own
+documentation. The real column minimum turned out to be **36.5** — a Celsius reading
+among 195 Fahrenheit ones. The blanket conversion turned it into 2.5 °C, and the
+plausibility filter then discarded it as impossible.
+
+One lost row on the demo is nothing. The shape of the failure is not: it is silent and
+**biased**. A Celsius-recorded fever of 38.9 converts to 3.8 and disappears, so blanket
+conversion preferentially deletes the febrile patients the danger-sign rules exist to
+catch. On full MIMIC (~425k stays) that could be thousands of records with nothing in
+the output to indicate a problem.
+
+Fixed by deciding the unit per value: below 50 is Celsius, at or above 50 is Fahrenheit.
+That is unambiguous because the plausible Celsius (25–45) and Fahrenheit (77–113) ranges
+do not overlap. (D-010)
+
+**The wider lesson:** the plausibility filter *masked* this bug by quietly removing its
+evidence. Any filter that discards values needs someone looking at what it discarded —
+which is why the build script now prints per-vital coverage counts.
+
+### Fact 1: the demo's label distribution is severely skewed
+
+| ESI acuity | n | colour |
+|---|---|---|
+| 1 | 18 | RED |
+| 2 | 97 | RED |
+| 3 | 90 | YELLOW |
+| 4 | 2 | GREEN |
+| 5 | **0** | GREEN |
+| missing | 15 | unlabelled |
+
+52% RED, against roughly 25% in full MIMIC-IV-ED. The MIMIC-IV demo selects 100 patients
+who were hospital *inpatients*, so their ED encounters are systematically sicker than a
+real ED case mix.
+
+**GREEN has two examples in the entire dataset, both in train.** Val and test contain
+zero. Per-class recall and precision for GREEN are undefined there, and any
+macro-averaged metric on the demo is meaningless — a stronger statement than the usual
+"~100 patients, pipeline check only".
+
+### Fact 2: 15 records have no label
+
+They are written to parquet with `colour = None` and **must be filtered** before
+training or metrics. Phase 2 has to do this explicitly.
+
+Both facts are now printed as warnings by `build_dataset.py` on every run, so they
+cannot be forgotten.
+
+### Measured output
+
+```
+records: 222   patients: 64
+by colour: {'GREEN': 2, 'RED': 115, 'UNLABELLED': 15, 'YELLOW': 90}
+train  130 records / 41 patients      val  37 / 8      test  55 / 15
+median temperature 36.7 C   (unit handling correct)
+vitals coverage 82-90% per field
+```
+
+No patient leak. Three parquet files in `data/processed/`.
