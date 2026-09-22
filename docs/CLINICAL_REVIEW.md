@@ -60,3 +60,35 @@ every training label and every reported metric depends on them.
 ## Reviewer notes
 
 _(free text — record disagreements, requested changes and rationale here)_
+
+---
+
+## CR-003 — Does an abstention (GREY) on a true RED count as a missed RED?
+
+**Raised:** Phase 2, 2026-09-22 · **Status:** `draft_needs_clinician_signoff`
+
+This is a measurement question with a clinical answer, and it changes the headline
+safety number in the paper, so we are not deciding it ourselves.
+
+When the system answers GREY it abstains, and the case goes to a teleconsult with a CHO
+or doctor. If that patient was in fact RED:
+
+- **Argument that it is not a miss:** a human clinician now sees the case, which is a
+  real safety net. Counting it as a miss would penalise the system for correctly
+  recognising its own uncertainty, and would push us toward a model that guesses.
+- **Argument that it is a miss:** the RED action is "call 108 **now**". A teleconsult
+  is slower, depends on connectivity and on someone answering, and in a village at
+  night may not happen at all. For a genuine emergency that delay can be the outcome.
+
+**What the code does meanwhile:** `missed_red_rate` is computed on covered cases only
+(GREY excluded), and `red_abstention_rate` is reported next to it always, so neither
+number can hide the other. Nothing is buried either way.
+
+**What we need from you:** which convention should the paper's headline
+`missed_red_rate` use? A third option is available — count a GREY on a true RED at some
+partial weight — but we would rather you chose one of the two clean definitions than
+invent a weighting.
+
+| ID | Item | Config file | Source | Status | Reviewer | Date |
+|---|---|---|---|---|---|---|
+| CR-003 | Abstention accounting in the safety metric | `src/gramsaathi/eval/metrics.py` | `source: TODO` — measurement convention, needs a clinical judgement | `draft_needs_clinician_signoff` | — | — |

@@ -214,3 +214,62 @@ same failure in a different shape.
 this bug by quietly removing its evidence. Filters that discard bad values should be
 paired with a look at what they discarded — which is why `build_dataset.py` now prints
 coverage counts per vital.
+
+---
+
+## D-011 — Baseline vitals enter as text, not as numeric features
+
+**Date:** 2026-09-22 · **Phase:** 2
+
+**Decision:** The TF-IDF baseline reads the same prompt string the real model will read,
+so vitals appear as words ("heart rate 110 bpm") and 110 is a token, not a number.
+
+**Alternatives considered:** dense numeric vitals features appended to the TF-IDF matrix.
+Rejected, because sklearn needs a value in every cell and every option for filling the
+missing ones is bad here: imputation is forbidden by Hard Rule 7, and binning into
+low/normal/high requires clinical thresholds no clinician has signed off.
+
+**Why:** the failure direction is the safe one. Representing a number as a token
+*understates* how much vitals help, so RQ1's "how much is lost without vitals" comes out
+as a conservative estimate rather than an inflated one. Overstating the vitals advantage
+would overstate our own contribution, since danger-sign prompts are the thing meant to
+replace them.
+
+**Confirmed by reading KUTS** (docs/kuts_notes.md): KUTS's own model ignores its numeric
+vitals arguments entirely and sees vitals only as prompt text. So this is not a
+simplification of the reference method — it is what the reference method does.
+
+---
+
+## D-012 — Evaluating on the test split requires an explicit flag
+
+**Date:** 2026-09-22 · **Phase:** 2
+
+**Decision:** `run_experiment` refuses `eval_split: test` unless called with
+`allow_test=True`, and `scripts/report.py` only passes that when given `--allow-test`.
+The shipped config points at `val`, and a test asserts that it does.
+
+**Alternatives considered:** rely on remembering. Rejected.
+
+**Why:** Hard Rule 8 says the abstention threshold is calibrated on validation and never
+on test. The realistic way that rule breaks is not a deliberate decision — it is glancing
+at test numbers while tuning, a few times, until something works, after which the test
+split has silently become a validation split and the reported generalisation is fiction.
+A flag makes each look a deliberate act.
+
+---
+
+## D-013 — `missed_red_rate` is never reported without `over_referral_rate`
+
+**Date:** 2026-09-22 · **Phase:** 2
+
+**Decision:** The report table always carries both, and the metrics module documents why.
+
+**Why:** demonstrated by our own majority-class baseline on the MIMIC demo. Because 52%
+of records are RED, it predicts RED for everyone and scores a **perfect
+`missed_red_rate` of 0.000 and RED sensitivity of 1.000** — while referring 44% of
+patients who did not need it. A single safety number is trivially gamed by a useless
+model. The pair is not.
+
+This is also why the majority baseline is worth keeping rather than deleting as trivial:
+it is the concrete demonstration that the headline metric needs its counterweight.

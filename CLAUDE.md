@@ -163,11 +163,11 @@ GramSathi/
 
 ## Current status  (update at the end of every phase)
 
-- Current phase: **1 — complete.** Next up: Phase 2 (evaluation harness and baselines).
-- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 57 passed, 0 skipped; `make lint` → clean.
+- Current phase: **2 — complete.** Next up: Phase 3 (clinical NLP — concepts, assertion, danger signs).
+- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 111 passed; `make lint` → clean.
 - Data available: **MIMIC-IV-ED demo loaded** at `data/raw/mimic-iv-ed-demo-2.2/` (checksums verified) — 222 stays / 64 patients, processed into `data/processed/{train,val,test}.parquet`. KTAS: **not yet** (`data/raw/ktas/data.csv`). Full MIMIC: PhysioNet application pending.
 - **Demo caveats that constrain Phase 2:** label distribution is severely skewed (52% RED); **GREEN has only 2 examples, both in train — val and test have zero**, so macro-averaged metrics on the demo are meaningless, not merely weak. 15 records are unlabelled and must be filtered. `build_dataset.py` prints both as warnings.
-- Clinical items awaiting review: **CR-001** (ESI→colour), **CR-002** (KTAS→colour) — see `docs/CLINICAL_REVIEW.md`, which now carries three priority questions.
+- Clinical items awaiting review: **CR-001** (ESI→colour), **CR-002** (KTAS→colour), **CR-003** (does a GREY on a true RED count as a missed RED? — changes the paper's headline safety number). See `docs/CLINICAL_REVIEW.md`.
 - Clinical co-investigator: **not yet confirmed** — all clinical content is draft.
 - Ollama: **installed (0.34.0), not yet verified**; `llama3.1:8b` not pulled. Phase 5.
 - Flutter: not installed. Phase 8.
@@ -181,5 +181,7 @@ GramSathi/
 - Layout: `make tree`
 - Unpack demo data: `make data-demo`
 - Build dataset: `uv run python scripts/build_dataset.py` (prints aggregates only; safe on credentialed data)
+- Baselines: `make baselines` → `results/phase2_baselines.md`
+- One experiment: `uv run python scripts/report.py configs/experiments/<name>.yaml` (add `--allow-test` only for a final evaluation)
 
 No need to activate the venv — every target runs through `uv run`.

@@ -1,7 +1,7 @@
 # GramSaathi — developer commands.
 # Everything runs through `uv`, which manages both Python 3.11 and the venv.
 
-.PHONY: setup test lint format tree clean data-demo
+.PHONY: setup test lint format tree clean data-demo baselines
 
 PY_VERSION := 3.11
 
@@ -32,6 +32,10 @@ tree:  ## Print the repository layout (excludes data/, .venv and caches)
 
 data-demo:  ## Unzip the MIMIC-IV-ED demo from the project root into data/raw/
 	@bash scripts/unpack_demo.sh
+
+baselines:  ## Run the Phase 2 baseline experiments and write results/
+	uv run python scripts/build_dataset.py
+	uv run python scripts/report.py configs/experiments/phase2_baselines.yaml
 
 clean:  ## Remove caches and build artefacts (never touches data/)
 	rm -rf .pytest_cache .ruff_cache **/__pycache__ src/*.egg-info

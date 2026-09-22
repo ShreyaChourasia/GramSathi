@@ -1,0 +1,37 @@
+# Phase 2 baselines — the floor every later model must clear.
+#
+# The four runs are the RQ1 ablation applied to two simple models: majority
+# class and TF-IDF + logistic regression, each with and without vitals.
+#
+# eval_split is `val` on purpose. The test split stays sealed until the end;
+# the runner refuses to touch it without an explicit --allow-test flag.
+
+name: phase2_baselines
+seed: 42
+eval_split: val
+
+notes: >
+  Baselines only. On the MIMIC demo these numbers are a pipeline check and
+  support no conclusion: 64 patients, 52% RED, and zero GREEN examples in the
+  validation or test splits.
+
+runs:
+  - name: majority_no_vitals
+    model: majority
+    use_vitals: false
+    knowledge: none
+
+  - name: majority_with_vitals
+    model: majority
+    use_vitals: true
+    knowledge: vitals
+
+  - name: tfidf_no_vitals
+    model: tfidf_logreg
+    use_vitals: false
+    knowledge: none
+
+  - name: tfidf_with_vitals
+    model: tfidf_logreg
+    use_vitals: true
+    knowledge: vitals
