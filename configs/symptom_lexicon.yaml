@@ -1,0 +1,296 @@
+# Symptom lexicon — canonical concepts and the words people actually use for them.
+#
+# DRAFT — not clinically validated. See docs/CLINICAL_REVIEW.md.
+#
+# Two kinds of content live here and they need different kinds of review:
+#
+#   * The SURFACE FORMS are linguistic. A native Hindi/Hinglish speaker should
+#     check them for naturalness and coverage — this is not a doctor's job.
+#   * The CONCEPT SET is clinical: which symptoms are worth detecting at all,
+#     and where the boundaries between them fall. That needs the clinician.
+#
+# Matching is case-insensitive and longest-match-wins, so a specific phrase
+# ("seene mein bhaaripan") beats a generic one ("bhaaripan") when both match.
+#
+# Hinglish has no fixed spelling. Where a word is commonly written several ways
+# (nahi/nahin/nai, khoon/khun) every spelling is listed. This is the main reason
+# the matcher is a transparent lexicon rather than a learned model: a missing
+# spelling is a one-line fix a reviewer can make, and its effect is visible.
+
+status: draft_needs_clinician_signoff
+version: 0.2.0
+
+# COMPOSITE CONCEPTS -------------------------------------------------------
+#
+# Contiguous phrase matching is not enough for real speech. A caller says
+# "seene mein SUBAH SE bhaaripan hai" - since-morning sits between the body
+# site and the sensation - and a phrase list would have to enumerate every
+# possible interposition to catch it.
+#
+# A composite concept fires when a SITE word and a SENSATION word both appear
+# within `max_gap_tokens` of each other, in either order. It stays transparent:
+# a reviewer can read exactly which two words fired it and how far apart they
+# were. Site lists are deliberately specific, so "pet mein dard" (abdomen)
+# cannot fire a chest concept.
+#
+# Phrase matches take precedence; composites only fill gaps they leave.
+
+composite_concepts:
+
+  - id: chest_pain
+    name: Chest pain or heaviness (site + sensation)
+    max_gap_tokens: 5
+    source: "TODO - gap width is a guess; needs review against real transcripts"
+    status: draft_needs_clinician_signoff
+    site:
+      en: [chest]
+      hi: [सीने, सीने में, छाती, छाती में]
+      hi_latn: [seene, seena, chhaati, chaati, chhati, seene mein, seene me]
+    sensation:
+      en: [pain, heaviness, pressure, tightness, discomfort, ache]
+      hi: [दर्द, भारीपन, जकड़न, दबाव, तकलीफ]
+      hi_latn: [dard, bhaaripan, bhaari, jakadan, jakdan, dabaav, takleef]
+
+  - id: bleeding
+    name: Bleeding (substance + flow verb)
+    max_gap_tokens: 4
+    note: >
+      Composite so that an interposed negation still leaves the concept
+      detectable: "khoon NAHI beh raha" must be found and then marked NEGATED,
+      not missed entirely. A missed concept and a negated one look the same in
+      the rule engine but are very different in an audit log.
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    site:
+      en: [blood, bleeding]
+      hi: [खून, रक्त]
+      hi_latn: [khoon, khun, rakt]
+    sensation:
+      en: [flowing, coming, loss, losing]
+      hi: [बह, निकल, आ]
+      hi_latn: [beh, bah, nikal, aa, girr]
+
+  - id: snakebite
+    name: Snakebite (animal + bite verb)
+    max_gap_tokens: 4
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    site:
+      en: [snake]
+      hi: [सांप, साँप, सर्प]
+      hi_latn: [saanp, sanp, saap, sarp]
+    sensation:
+      en: [bit, bite, bitten]
+      hi: [काटा, काट, डसा]
+      hi_latn: [kaata, kata, kaat, kat, dasa, kaat liya]
+
+  - id: severe_abdominal_pain
+    name: Abdominal pain (site + sensation)
+    max_gap_tokens: 5
+    source: "TODO - severity qualifier is not yet modelled; see open question in CLINICAL_REVIEW"
+    status: draft_needs_clinician_signoff
+    site:
+      en: [abdomen, belly, stomach, tummy]
+      hi: [पेट, पेट में]
+      hi_latn: [pet, pet mein, pet me]
+    sensation:
+      en: [pain, ache, cramp, cramps]
+      hi: [दर्द, मरोड़]
+      hi_latn: [dard, marod, maror]
+
+concepts:
+
+  # --- cardiorespiratory -------------------------------------------------
+
+  - id: chest_pain
+    name: Chest pain or heaviness
+    note: >
+      Deliberately covers both sharp pain and the heaviness/pressure sensation,
+      which is how cardiac chest discomfort is commonly described. Whether these
+      should be one concept or two is a clinical question.
+    source: "TODO - concept boundary needs clinician review"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [chest pain, chest discomfort, chest heaviness, chest pressure, chest tightness, pain in chest, tightness in chest]
+      hi: [सीने में दर्द, छाती में दर्द, सीने में भारीपन, सीने में जकड़न, छाती में भारीपन, सीने में दबाव]
+      hi_latn: [seene mein dard, seene me dard, chhaati mein dard, chaati mein dard, seene mein bhaaripan, seene me bhaaripan, seene mein jakadan, chhati mein dard, seene mein dabaav]
+
+  - id: breathlessness
+    name: Breathlessness / difficulty breathing
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [breathless, breathlessness, shortness of breath, short of breath, difficulty breathing, trouble breathing, cannot breathe, gasping, fast breathing, rapid breathing]
+      hi: [सांस फूल रही है, सांस फूलना, सांस लेने में तकलीफ, सांस नहीं आ रही, दम घुट रहा है, तेज सांस]
+      hi_latn: [saans phool rahi, sans phool rahi, saans phoolna, saans lene mein takleef, sans lene me takleef, dam ghut raha, saans ukhad rahi, tez saans, saans tez chal rahi]
+
+  # --- general -----------------------------------------------------------
+
+  - id: fever
+    name: Fever
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [fever, febrile, high temperature, running a temperature, hot body]
+      hi: [बुखार, ज्वर, तेज बुखार, शरीर गरम]
+      hi_latn: [bukhar, bukhaar, jwar, tez bukhar, badan garam, sharir garam]
+
+  - id: vomiting
+    name: Vomiting
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [vomiting, vomited, throwing up, threw up, emesis]
+      hi: [उल्टी, उल्टी हो रही है, कै]
+      hi_latn: [ulti, ulti ho rahi, ultiyan, kai ho rahi]
+
+  - id: vomits_everything
+    name: Vomiting everything taken by mouth
+    note: >
+      Distinct from ordinary vomiting: this is an IMNCI general danger sign in
+      children. Kept separate because the rule that uses it is much more urgent
+      than one triggered by vomiting alone.
+    source: "IMNCI general danger signs - wording to be confirmed against the official module"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [vomits everything, vomiting everything, cannot keep anything down, brings everything back up]
+      hi: [सब कुछ उल्टी कर देता है, जो भी खाता है उल्टी हो जाती है]
+      hi_latn: [sab ulti kar deta hai, jo bhi deta hoon ulti ho jati hai, kuch bhi nahi ruk raha]
+
+  - id: convulsions
+    name: Convulsions / fits
+    source: "IMNCI general danger signs - wording to be confirmed"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [convulsion, convulsions, fits, seizure, seizures, jerking, twitching]
+      hi: [दौरा, दौरे, झटके, मिर्गी, अकड़न]
+      hi_latn: [daura, daure, jhatke, jhatka aaya, mirgi, akdan, hath pair akad gaye]
+
+  - id: unconscious
+    name: Unconscious or unusually drowsy
+    source: "IMNCI general danger signs (lethargic or unconscious) - wording to be confirmed"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [unconscious, unresponsive, not responding, lethargic, very drowsy, cannot wake, will not wake up, fainted, passed out]
+      hi: [बेहोश, होश नहीं आ रहा, सुस्त, जाग नहीं रहा, चक्कर आकर गिर गया]
+      hi_latn: [behosh, behoshi, hosh nahi aa raha, sust pada hai, jaag nahi raha, uth nahi raha, chakkar aakar gir gaya]
+
+  - id: unable_to_drink
+    name: Unable to drink or breastfeed
+    note: >
+      WATCH OUT - the natural Hinglish for this contains the negation word
+      "nahi" ("pi nahi pa raha"). The concept IS the inability, so the assertion
+      layer must not read that "nahi" as negating the concept. This is covered
+      by a test; see core/assertion.py.
+    source: "IMNCI general danger signs (not able to drink or breastfeed) - wording to be confirmed"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [unable to drink, not able to drink, cannot drink, will not drink, unable to breastfeed, not breastfeeding, refusing feeds, not feeding]
+      hi: [पी नहीं पा रहा, पानी नहीं पी रहा, दूध नहीं पी रहा, स्तनपान नहीं कर रहा]
+      hi_latn: [pi nahi pa raha, pani nahi pi raha, doodh nahi pi raha, dudh nahi pee raha, kuch pi nahi raha, stanpan nahi kar raha]
+
+  # --- bleeding and injury ----------------------------------------------
+
+  - id: bleeding
+    name: Bleeding
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [bleeding, blood loss, losing blood, haemorrhage, hemorrhage]
+      hi: [खून बह रहा है, रक्तस्राव, खून निकल रहा है]
+      hi_latn: [khoon beh raha, khun beh raha, khoon nikal raha, khoon aa raha, raktasrav]
+
+  - id: vaginal_bleeding
+    name: Vaginal bleeding
+    note: "Separated from general bleeding because the pregnancy rules depend on the site."
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [vaginal bleeding, bleeding per vagina, bleeding from vagina, PV bleeding]
+      hi: [योनि से खून, रक्तस्राव योनि से, बच्चेदानी से खून]
+      hi_latn: [yoni se khoon, bleeding ho rahi hai pregnancy mein, pet se khoon aa raha]
+
+  - id: snakebite
+    name: Snakebite
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [snakebite, snake bite, bitten by a snake, snake bit]
+      hi: [सांप ने काटा, सर्पदंश, साँप काट लिया]
+      hi_latn: [saanp ne kaata, sanp ne kata, saap kat liya, saanp kaat liya, sarpdansh]
+
+  - id: poisoning
+    name: Poisoning or swallowed something harmful
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [poisoning, swallowed poison, took poison, drank pesticide, ate rat poison, ingested poison]
+      hi: [जहर खा लिया, ज़हर पी लिया, कीटनाशक पी लिया, दवाई ज्यादा खा ली]
+      hi_latn: [zeher kha liya, jahar kha liya, zahar pee liya, keetnashak pee liya, dawai zyada kha li]
+
+  # --- pregnancy ---------------------------------------------------------
+
+  - id: severe_headache
+    name: Severe headache
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [severe headache, bad headache, terrible headache, worst headache]
+      hi: [तेज सिरदर्द, बहुत तेज सिर दर्द, सिर फट रहा है]
+      hi_latn: [tez sardard, bahut tez sir dard, sir phat raha hai, sar mein tez dard]
+
+  - id: blurred_vision
+    name: Blurred or disturbed vision
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [blurred vision, blurry vision, cannot see clearly, seeing spots, vision problem, dim vision]
+      hi: [धुंधला दिख रहा है, आँखों के आगे अंधेरा, साफ नहीं दिख रहा]
+      hi_latn: [dhundhla dikh raha, aankhon ke aage andhera, saaf nahi dikh raha, aankh ke aage dhabbe]
+
+  - id: reduced_fetal_movement
+    name: Reduced or absent fetal movement
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [baby not moving, reduced fetal movement, no fetal movement, baby stopped moving]
+      hi: [बच्चा हिल नहीं रहा, पेट में बच्चा नहीं हिल रहा, बच्चे की हलचल कम]
+      hi_latn: [bacha hil nahi raha, pet mein bacha nahi hil raha, bache ki halchal kam ho gayi]
+
+  - id: severe_abdominal_pain
+    name: Severe abdominal pain
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [severe abdominal pain, severe stomach pain, bad stomach pain, terrible belly pain]
+      hi: [पेट में तेज दर्द, पेट में बहुत दर्द, पेट दर्द तेज]
+      hi_latn: [pet mein tez dard, pet me bahut dard, pet dard bahut tez]
+
+  # --- rural emergencies --------------------------------------------------
+
+  - id: heat_exposure
+    name: Heat exposure / suspected heat stroke
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [heat stroke, heatstroke, sunstroke, too much sun, overheated, working in the sun]
+      hi: [लू लग गई, गर्मी लग गई, धूप में काम कर रहा था]
+      hi_latn: [loo lag gayi, lu lag gai, garmi lag gayi, dhoop mein kaam kar raha tha]
+
+  - id: diarrhoea
+    name: Diarrhoea / loose stools
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [diarrhoea, diarrhea, loose stools, loose motions, watery stools, passing water]
+      hi: [दस्त, पतले दस्त, पानी जैसा दस्त, लूज मोशन]
+      hi_latn: [dast, patle dast, loose motion, pani jaisa dast, pet kharab]
+
+  - id: weakness
+    name: Weakness or unusual tiredness
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    forms:
+      en: [weakness, very weak, no strength, very tired, exhausted, cannot stand]
+      hi: [कमजोरी, बहुत कमजोर, ताकत नहीं, खड़ा नहीं हो पा रहा]
+      hi_latn: [kamzori, bahut kamzor, taakat nahi hai, khada nahi ho pa raha]

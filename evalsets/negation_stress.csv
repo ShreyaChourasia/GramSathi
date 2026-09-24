@@ -1,0 +1,67 @@
+id,language,text,patient_relation,patient_age,concept_id,expected_assertion,note
+NS-001,hi_latn,bukhar nahi hai,self,30,fever,NEGATED,plain backward negation
+NS-002,hi_latn,bukhar hai,self,30,fever,ASSERTED,positive control
+NS-003,hi_latn,bukhar nahin hai,self,30,fever,NEGATED,spelling variant nahin
+NS-004,hi_latn,bukhar nai hai,self,30,fever,NEGATED,spelling variant nai
+NS-005,hi_latn,tez bukhar hai,self,30,fever,ASSERTED,intensifier does not change assertion
+NS-006,hi_latn,ulti nahi ho rahi,self,30,vomiting,NEGATED,backward negation with continuous verb
+NS-007,hi_latn,ulti ho rahi hai,self,30,vomiting,ASSERTED,positive control
+NS-008,hi_latn,"ulti ho rahi hai, bukhar nahi hai",self,30,vomiting,ASSERTED,negation must not reach the earlier concept
+NS-009,hi_latn,"ulti ho rahi hai, bukhar nahi hai",self,30,fever,NEGATED,second concept is the negated one
+NS-010,hi_latn,"bukhar nahi hai, ulti nahi ho rahi",self,30,fever,NEGATED,two separate negations
+NS-011,hi_latn,"bukhar nahi hai, ulti nahi ho rahi",self,30,vomiting,NEGATED,two separate negations
+NS-012,hi_latn,saans phool rahi hai,self,40,breathlessness,ASSERTED,positive control
+NS-013,hi_latn,saans phool rahi hai lekin bukhar nahi hai,self,40,breathlessness,ASSERTED,negation after a contrastive conjunction
+NS-014,hi_latn,saans phool rahi hai lekin bukhar nahi hai,self,40,fever,NEGATED,the denied symptom
+NS-015,hi_latn,seene mein dard hai,self,55,chest_pain,ASSERTED,phrase match
+NS-016,hi_latn,seene mein dard nahi hai,self,55,chest_pain,NEGATED,negated phrase match
+NS-017,hi_latn,seene mein subah se bhaaripan hai,self,55,chest_pain,ASSERTED,composite match with interposed words
+NS-018,hi_latn,pet mein dard hai lekin seena theek hai,self,45,severe_abdominal_pain,ASSERTED,nearest-site assignment
+NS-019,hi_latn,khoon beh raha hai,self,30,bleeding,ASSERTED,positive control
+NS-020,hi_latn,khoon nahi beh raha,self,30,bleeding,NEGATED,backward negation
+NS-021,hi_latn,daura pada tha pichhle saal,self,25,convulsions,HISTORICAL,historical forward trigger
+NS-022,hi_latn,daura pad raha hai,self,25,convulsions,ASSERTED,current event
+NS-023,hi_latn,behosh hai,self,60,unconscious,ASSERTED,positive control
+NS-024,hi_latn,behosh nahi hai,self,60,unconscious,NEGATED,backward negation
+NS-025,hi_latn,shayad bukhar hai,self,30,fever,HYPOTHETICAL,forward hypothetical
+NS-026,hi_latn,bukhar ho sakta hai,self,30,fever,HYPOTHETICAL,backward hypothetical
+NS-027,hi_latn,saanp ne kaata hai,self,35,snakebite,ASSERTED,positive control
+NS-028,hi_latn,saanp ne nahi kaata,self,35,snakebite,NEGATED,backward negation
+NS-029,hi_latn,zeher kha liya hai,self,20,poisoning,ASSERTED,positive control
+NS-030,hi_latn,bacha doodh nahi pi raha,child,2,unable_to_drink,ASSERTED,TRAP - the concept itself contains nahi
+NS-031,hi_latn,pani nahi pi raha,child,3,unable_to_drink,ASSERTED,TRAP - same
+NS-032,hi_latn,bacha doodh pi raha hai,child,2,unable_to_drink,NOT_DETECTED,no concept should be found
+NS-033,hi_latn,dast ho rahe hain,child,4,diarrhoea,ASSERTED,positive control
+NS-034,hi_latn,dast nahi ho rahe,child,4,diarrhoea,NEGATED,backward negation
+NS-035,hi_latn,loo lag gayi hai,self,45,heat_exposure,ASSERTED,positive control
+NS-036,hi,बुखार नहीं है,self,30,fever,NEGATED,Devanagari backward negation
+NS-037,hi,बुखार है,self,30,fever,ASSERTED,Devanagari positive control
+NS-038,hi,उल्टी हो रही है,self,30,vomiting,ASSERTED,Devanagari positive control
+NS-039,hi,उल्टी नहीं हो रही,self,30,vomiting,NEGATED,Devanagari backward negation
+NS-040,hi,सीने में दर्द है,self,55,chest_pain,ASSERTED,Devanagari phrase
+NS-041,hi,सीने में दर्द नहीं है,self,55,chest_pain,NEGATED,Devanagari negated phrase
+NS-042,hi,सांस फूल रही है,self,40,breathlessness,ASSERTED,Devanagari positive control
+NS-043,hi,खून बह रहा है,self,30,bleeding,ASSERTED,Devanagari positive control
+NS-044,hi,बेहोश है,self,60,unconscious,ASSERTED,Devanagari positive control
+NS-045,hi,शायद बुखार है,self,30,fever,HYPOTHETICAL,Devanagari hypothetical
+NS-046,hi,दौरा पहले हुआ था,self,25,convulsions,HISTORICAL,Devanagari historical
+NS-047,hi,सांप ने काटा है,self,35,snakebite,ASSERTED,Devanagari positive control
+NS-048,hi,दस्त हो रहे हैं,child,4,diarrhoea,ASSERTED,Devanagari positive control
+NS-049,en,no fever,self,30,fever,NEGATED,English forward negation
+NS-050,en,fever since yesterday,self,30,fever,ASSERTED,positive control
+NS-051,en,denies chest pain,self,55,chest_pain,NEGATED,English forward negation
+NS-052,en,chest pain and shortness of breath,self,55,chest_pain,ASSERTED,positive control
+NS-053,en,chest pain and shortness of breath,self,55,breathlessness,ASSERTED,positive control
+NS-054,en,no fever or vomiting,self,30,vomiting,NEGATED,forward negation spanning two concepts
+NS-055,en,history of convulsions,self,25,convulsions,HISTORICAL,English historical
+NS-056,en,possible snakebite,self,35,snakebite,HYPOTHETICAL,English hypothetical
+NS-057,en,patient is unconscious,self,60,unconscious,ASSERTED,positive control
+NS-058,en,not bleeding,self,30,bleeding,NEGATED,English forward negation
+NS-059,hi_latn,Papa ke seene mein dard hai,father,58,chest_pain,ASSERTED,narrator is not the patient - patient IS the father
+NS-060,hi_latn,Papa ke seene mein dard hai,self,30,chest_pain,OTHER_PERSON,same text - patient is the speaker so Papa is someone else
+NS-061,hi_latn,bache ko bukhar hai,child,3,fever,ASSERTED,patient is the child
+NS-062,hi_latn,bache ko bukhar hai,self,30,fever,OTHER_PERSON,patient is the speaker
+NS-063,hi_latn,padosi ko bukhar hai,self,30,fever,OTHER_PERSON,neighbour is never the patient
+NS-064,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,chest_pain,ASSERTED,worked example from the build plan
+NS-065,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,breathlessness,ASSERTED,worked example - must not be caught by the trailing negation
+NS-066,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,fever,NEGATED,worked example - only the fever is denied

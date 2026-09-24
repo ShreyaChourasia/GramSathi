@@ -1,0 +1,94 @@
+# Assertion rules — deciding whether a detected symptom is actually present.
+#
+# DRAFT. The rules are linguistic rather than clinical, so the reviewer for most
+# of this file is a native Hindi/Hinglish speaker. The *consequences* are
+# clinical, though: a negation trigger that fires wrongly deletes a symptom.
+#
+# DIRECTION IS THE POINT.
+#   English negation looks FORWARD:   "no fever"           -> no ... fever
+#   Hindi negation looks BACKWARD:    "bukhar nahi hai"    -> bukhar ... nahi
+#
+# Getting this wrong is not a small error. A FORWARD-only rule set reads
+# "bukhar nahi hai" as fever present, which is the exact opposite of what the
+# family said. This is the single most important detail in Phase 3.
+
+status: draft_needs_clinician_signoff
+version: 0.1.0
+
+# Maximum distance, in tokens, a trigger may reach. medspaCy also stops at
+# sentence boundaries.
+max_scope: 8
+
+negation:
+  # --- Hindi / Hinglish: BACKWARD ---------------------------------------
+  # "nahi" and its spellings follow the thing being denied.
+  backward:
+    hi_latn: [nahi hai, nahin hai, nahi h, nai hai, nahi, nahin, nai, na hai, bilkul nahi, kabhi nahi]
+    hi: [नहीं है, नहीं, ना, नही]
+  # --- Hindi / Hinglish: FORWARD ----------------------------------------
+  # A few Hindi constructions do precede: "koi bukhar nahi" starts with koi,
+  # and "bina" (without) precedes what it negates.
+  forward:
+    hi_latn: [bina, koi nahi]
+    hi: [बिना]
+  # --- English: FORWARD (standard ConText direction) --------------------
+  forward_en:
+    # "no" and "not" are QUOTED: YAML 1.1 parses bare `no` as boolean false.
+    en: ["no", "not", denies, denied, without, negative for, ruled out, free of, absent,
+         no evidence of, no sign of, never had]
+
+hypothetical:
+  backward:
+    hi_latn: [ho sakta hai, ho sakta h, lagta hai, ho sakti hai]
+    hi: [हो सकता है, लगता है]
+  forward:
+    hi_latn: [shayad, sayad, dar hai ki, lag raha hai ki, agar]
+    hi: [शायद, डर है कि, अगर]
+  forward_en:
+    en: [if, possible, possibly, maybe, might be, could be, suspect, suspected, rule out, concern for, worried about]
+
+historical:
+  backward:
+    hi_latn: [tha, thi, the, ho gaya tha, hua tha, thi pehle]
+    hi: [था, थी, थे, हुआ था]
+  forward:
+    hi_latn: [pehle, pichhle saal, pichle saal, pichhle mahine, bachpan mein, purana, kai saal pehle]
+    hi: [पहले, पिछले साल, पिछले महीने, बचपन में, पुराना]
+  forward_en:
+    en: [history of, past medical history, previously, in the past, last year, years ago, old, resolved, h/o]
+
+# --- Family terms, for experiencer logic ---------------------------------
+#
+# THE NARRATOR IS OFTEN NOT THE PATIENT. A son says "Papa ke seene mein dard
+# hai". Off-the-shelf ConText tags "Papa" as a family experiencer and discards
+# the symptom - which is exactly wrong, because Papa IS the patient.
+#
+# So experiencer is resolved against the patient recorded on the intake form,
+# not against the speaker. A family term matching the recorded patient means
+# the symptom belongs to the patient; any other family term means someone else.
+family_terms:
+  self:    {hi_latn: [mujhe, mera, meri, main, mere], hi: [मुझे, मेरा, मेरी, मैं], en: [i, me, my, myself]}
+  father:  {hi_latn: [papa, pitaji, pita, baba, abba, bapu], hi: [पापा, पिताजी, पिता, बाबा], en: [father, dad, papa]}
+  mother:  {hi_latn: [maa, mata, mummy, ammi, maaji], hi: [माँ, माता, मम्मी, अम्मी], en: [mother, mom, mum]}
+    # Hindi nouns inflect: bacha -> bache -> bachon. Each form must be listed,
+  # because a missed family word silently attributes a symptom to the wrong
+  # person.
+  child:   {hi_latn: [bacha, bache, baccha, bachche, bachon, bachcha, beta, bete, beti, bachi, ladka, ladke, ladki, munna], hi: [बच्चा, बच्चे, बेटा, बेटी, बच्ची], en: [child, baby, son, daughter, kid, infant]}
+  spouse:  {hi_latn: [patni, pati, biwi, shohar, gharwali, gharwala], hi: [पत्नी, पति, बीवी], en: [wife, husband, spouse]}
+  sibling: {hi_latn: [bhai, behen, bahan], hi: [भाई, बहन], en: [brother, sister]}
+  other:   {hi_latn: [padosi, chacha, chachi, mama, mami, dada, dadi, nana, nani, rishtedar], hi: [पड़ोसी, चाचा, दादा, दादी], en: [neighbour, neighbor, uncle, aunt, grandfather, grandmother, relative]}
+
+open_questions:
+  - >
+    "na" and "nai" are listed as negation triggers, but both are common as
+    ordinary words ("na" as a tag question, "nai" meaning new). They may cause
+    false negations. The negation stress set in evalsets/ measures how often;
+    if the error rate is material, drop them and rely on the longer forms.
+  - >
+    Historical triggers "tha"/"thi" are extremely common Hindi past-tense
+    auxiliaries and may over-fire, marking current symptoms as historical. A
+    historical tag suppresses a rule just as a negation does, so this is a
+    safety-relevant question, not a cosmetic one.
+  - >
+    max_scope of 8 tokens is a guess carried over from English ConText defaults.
+    It needs checking against real ASHA transcripts, which we do not yet have.

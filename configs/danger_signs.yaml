@@ -1,0 +1,306 @@
+# Danger-sign rules — deterministic, escalate-only.
+#
+# DRAFT, NOT CLINICALLY VALIDATED. Every rule here is listed in
+# docs/CLINICAL_REVIEW.md and must be signed off before any field use.
+#
+# HOW A RULE FIRES
+#   Only ASSERTED concepts count. A negated, hypothetical, historical or
+#   other-person concept can never satisfy a condition. That is the assertion
+#   gating this project exists to test.
+#
+# HOW A RULE IS USED
+#   A matched rule can only RAISE the level, never lower it (core/override.py).
+#   Its `knowledge_sentence` is what goes into the model's knowledge prompt —
+#   this is our replacement for KUTS's vitals-derived knowledge layer.
+#
+# WRITING THE SENTENCES
+#   Each knowledge_sentence states a guideline fact about risk. It must not
+#   name a diagnosis and must not advise treatment (Hard Rule 10). "Chest
+#   discomfort with breathlessness in an adult can indicate a
+#   life-threatening cause" is allowed. "This is a heart attack, give aspirin"
+#   is not.
+
+status: draft_needs_clinician_signoff
+version: 0.1.0
+
+# Level ordering used by the override: RED > YELLOW > GREEN.
+rules:
+
+  # ======================================================================
+  # GROUP 1 — IMNCI general danger signs (children under 5)
+  # ======================================================================
+  # These four are the standard IMNCI/IMCI general danger signs. Any one of
+  # them in a child requires urgent referral. Our age cut-off is written as
+  # under 5, which is IMNCI's scope.
+
+  - id: DS-001
+    name: Child unable to drink or breastfeed
+    group: imnci_child
+    level: RED
+    conditions:
+      any_of: [unable_to_drink]
+      max_age_years: 5
+    knowledge_sentence: >
+      A child under five who cannot drink or breastfeed has a general danger
+      sign and needs urgent assessment at a facility.
+    source: "IMNCI general danger signs. Wording and age cut-off to be confirmed against the official IMNCI module."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-002
+    name: Child vomiting everything
+    group: imnci_child
+    level: RED
+    conditions:
+      any_of: [vomits_everything]
+      max_age_years: 5
+    knowledge_sentence: >
+      A child under five who vomits everything taken by mouth has a general
+      danger sign and needs urgent assessment at a facility.
+    source: "IMNCI general danger signs. Wording to be confirmed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-003
+    name: Child with convulsions
+    group: imnci_child
+    level: RED
+    conditions:
+      any_of: [convulsions]
+      max_age_years: 5
+    knowledge_sentence: >
+      Convulsions in a child under five are a general danger sign requiring
+      urgent assessment at a facility.
+    source: "IMNCI general danger signs. Wording to be confirmed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-004
+    name: Child lethargic or unconscious
+    group: imnci_child
+    level: RED
+    conditions:
+      any_of: [unconscious]
+      max_age_years: 5
+    knowledge_sentence: >
+      A child under five who is unusually sleepy, difficult to wake or
+      unconscious has a general danger sign and needs urgent assessment.
+    source: "IMNCI general danger signs. Wording to be confirmed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-005
+    name: Child with fever and inability to drink
+    group: imnci_child
+    level: RED
+    conditions:
+      all_of: [fever, unable_to_drink]
+      max_age_years: 5
+    knowledge_sentence: >
+      Fever together with inability to drink in a young child indicates higher
+      risk than either alone.
+    source: "TODO - combination rule, not taken from a specific guideline. Clinician to confirm or remove."
+    status: draft_needs_clinician_signoff
+
+  # ======================================================================
+  # GROUP 2 — Pregnancy danger signs
+  # ======================================================================
+
+  - id: DS-010
+    name: Bleeding in pregnancy
+    group: pregnancy
+    level: RED
+    conditions:
+      any_of: [vaginal_bleeding]
+      requires_pregnant: true
+    knowledge_sentence: >
+      Vaginal bleeding during pregnancy is a danger sign requiring immediate
+      transfer to a facility with obstetric care.
+    source: "TODO - commonly listed as a pregnancy danger sign; specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-011
+    name: Convulsions in pregnancy
+    group: pregnancy
+    level: RED
+    conditions:
+      any_of: [convulsions]
+      requires_pregnant: true
+    knowledge_sentence: >
+      Convulsions during pregnancy are a danger sign requiring immediate
+      transfer to a facility with obstetric care.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-012
+    name: Severe headache with visual disturbance in pregnancy
+    group: pregnancy
+    level: RED
+    conditions:
+      all_of: [severe_headache, blurred_vision]
+      requires_pregnant: true
+    knowledge_sentence: >
+      Severe headache with visual disturbance in pregnancy is a danger sign
+      requiring urgent assessment at a facility with obstetric care.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-013
+    name: Reduced fetal movement
+    group: pregnancy
+    level: YELLOW
+    conditions:
+      any_of: [reduced_fetal_movement]
+      requires_pregnant: true
+    knowledge_sentence: >
+      Reduced or absent fetal movement needs assessment by a skilled provider.
+    source: "TODO - level (YELLOW vs RED) is a clinical judgement we are not qualified to make."
+    status: draft_needs_clinician_signoff
+
+  # ======================================================================
+  # GROUP 3 — Adult emergencies
+  # ======================================================================
+
+  - id: DS-020
+    name: Chest discomfort with breathlessness in an adult
+    group: adult_emergency
+    level: RED
+    conditions:
+      all_of: [chest_pain, breathlessness]
+      min_age_years: 18
+    knowledge_sentence: >
+      Chest discomfort together with breathlessness in an adult can indicate a
+      life-threatening cause and needs emergency assessment.
+    source: "TODO - widely used red-flag combination; specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-021
+    name: Chest discomfort alone in an adult
+    group: adult_emergency
+    level: YELLOW
+    conditions:
+      any_of: [chest_pain]
+      min_age_years: 18
+    knowledge_sentence: >
+      Chest discomfort in an adult needs assessment by a clinician.
+    source: "TODO - level is a clinical judgement; deliberately lower than DS-020."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-022
+    name: Unconsciousness at any age
+    group: adult_emergency
+    level: RED
+    conditions:
+      any_of: [unconscious]
+    knowledge_sentence: >
+      Loss of consciousness at any age is an emergency requiring immediate
+      transfer.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-023
+    name: Convulsions at any age
+    group: adult_emergency
+    level: RED
+    conditions:
+      any_of: [convulsions]
+    knowledge_sentence: >
+      Convulsions at any age require emergency assessment.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-024
+    name: Active bleeding
+    group: adult_emergency
+    level: RED
+    conditions:
+      any_of: [bleeding]
+    knowledge_sentence: >
+      Active bleeding requires emergency assessment and transfer.
+    source: "TODO - severity of bleeding is not modelled; this may over-trigger. Clinician to review."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-025
+    name: Severe breathlessness
+    group: adult_emergency
+    level: RED
+    conditions:
+      any_of: [breathlessness]
+    knowledge_sentence: >
+      Difficulty breathing requires urgent assessment.
+    source: "TODO - no severity qualifier is modelled, so mild breathlessness triggers this too. Clinician to review."
+    status: draft_needs_clinician_signoff
+
+  # ======================================================================
+  # GROUP 4 — Rural emergencies
+  # ======================================================================
+
+  - id: DS-030
+    name: Snakebite
+    group: rural_emergency
+    level: RED
+    conditions:
+      any_of: [snakebite]
+    knowledge_sentence: >
+      Snakebite requires immediate transfer to a facility that stocks
+      antivenom, even if the person currently feels well.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-031
+    name: Poisoning or harmful ingestion
+    group: rural_emergency
+    level: RED
+    conditions:
+      any_of: [poisoning]
+    knowledge_sentence: >
+      Suspected poisoning requires immediate transfer to a facility.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-032
+    name: Heat exposure with altered consciousness
+    group: rural_emergency
+    level: RED
+    conditions:
+      all_of: [heat_exposure, unconscious]
+    knowledge_sentence: >
+      Heat exposure with altered consciousness is an emergency requiring
+      immediate cooling and transfer.
+    source: "TODO - 'immediate cooling' may count as treatment advice; check against Hard Rule 10."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-033
+    name: Diarrhoea with inability to drink
+    group: rural_emergency
+    level: RED
+    conditions:
+      all_of: [diarrhoea, unable_to_drink]
+    knowledge_sentence: >
+      Diarrhoea together with inability to drink carries a high risk of
+      dehydration and needs urgent assessment.
+    source: "TODO - specific guideline reference needed."
+    status: draft_needs_clinician_signoff
+
+  - id: DS-034
+    name: Prolonged fever
+    group: rural_emergency
+    level: YELLOW
+    conditions:
+      any_of: [fever]
+    knowledge_sentence: >
+      Fever needs assessment by a clinician if it persists or worsens.
+    source: "TODO - duration is not modelled, so this fires on any reported fever. Clinician to review."
+    status: draft_needs_clinician_signoff
+
+open_questions:
+  - >
+    Several rules have no severity qualifier (DS-024 bleeding, DS-025
+    breathlessness, DS-034 fever). They fire on any mention, which will
+    over-refer. Adding severity means detecting it in speech, which is harder
+    than detecting the symptom. Should these stay RED/YELLOW as-is, or wait
+    for a severity layer?
+  - >
+    DS-005 and DS-033 are combination rules we constructed rather than lifted
+    from a guideline. They are the ones most likely to be wrong.
+  - >
+    DS-032's knowledge sentence mentions cooling, which edges toward treatment
+    advice. Rewrite or remove?
+  - >
+    No rule uses sex. Is that a gap?

@@ -92,3 +92,63 @@ invent a weighting.
 | ID | Item | Config file | Source | Status | Reviewer | Date |
 |---|---|---|---|---|---|---|
 | CR-003 | Abstention accounting in the safety metric | `src/gramsaathi/eval/metrics.py` | `source: TODO` — measurement convention, needs a clinical judgement | `draft_needs_clinician_signoff` | — | — |
+
+---
+
+## Phase 3 items — danger-sign rules and clinical NLP
+
+**This is the bulk of the clinical content in the project.** 20 danger-sign rules plus
+the lexicon and assertion rules that feed them. None has been reviewed.
+
+### How a rule behaves
+
+A rule fires only on **ASSERTED** symptoms — a denied, hypothetical, historical or
+someone-else's symptom can never trigger one. A matched rule can only **raise** the
+triage level, never lower it. Its `knowledge_sentence` is inserted into the model's
+input, so its wording matters as much as its logic.
+
+### Priority questions for Phase 3
+
+1. **Rules with no severity qualifier over-refer.** DS-024 (any bleeding), DS-025 (any
+   breathlessness) and DS-034 (any fever) fire on a bare mention. A paper cut and a
+   haemorrhage are the same to DS-024. Should these stay as written, or wait until we
+   can detect severity in speech?
+2. **Two rules we invented rather than lifted from a guideline.** DS-005 (child fever +
+   cannot drink) and DS-033 (diarrhoea + cannot drink) are combinations we constructed.
+   They are the most likely to be wrong.
+3. **DS-032 mentions cooling**, which edges toward treatment advice and may breach Hard
+   Rule 10. Rewrite or remove?
+4. **DS-013 is YELLOW, not RED** (reduced fetal movement). That level is a clinical
+   judgement we are not qualified to make.
+5. **No rule uses sex.** Is that a gap?
+6. **Age cut-offs**: IMNCI rules are written as "5 years or under". Where age is
+   *unknown* the rule deliberately does **not** fire, because firing would mean
+   guessing the age. On MIMIC data, age is always unknown — so none of the child rules
+   can ever fire there.
+
+### Items
+
+| ID | Item | Config file | Source | Status | Reviewer | Date |
+|---|---|---|---|---|---|---|
+| CR-100 | Symptom lexicon: 19 phrase concepts + 4 composite concepts, 3 languages | `configs/symptom_lexicon.yaml` | surface forms are linguistic; concept set is clinical | `draft` | — | — |
+| CR-101 | Assertion rules: negation / hypothetical / historical triggers, family terms | `configs/assertion_rules.yaml` | linguistic, but a wrong trigger deletes a symptom | `draft` | — | — |
+| DS-001 | Child unable to drink or breastfeed | `configs/danger_signs.yaml` | IMNCI general danger signs. Wording and age cut-off to be confirmed against the  | `draft` | — | — |
+| DS-002 | Child vomiting everything | `configs/danger_signs.yaml` | IMNCI general danger signs. Wording to be confirmed. | `draft` | — | — |
+| DS-003 | Child with convulsions | `configs/danger_signs.yaml` | IMNCI general danger signs. Wording to be confirmed. | `draft` | — | — |
+| DS-004 | Child lethargic or unconscious | `configs/danger_signs.yaml` | IMNCI general danger signs. Wording to be confirmed. | `draft` | — | — |
+| DS-005 | Child with fever and inability to drink | `configs/danger_signs.yaml` | `source: TODO` — combination rule, not taken from a specific guideline. Clinician to co | `draft` | — | — |
+| DS-010 | Bleeding in pregnancy | `configs/danger_signs.yaml` | `source: TODO` — commonly listed as a pregnancy danger sign; specific guideline referen | `draft` | — | — |
+| DS-011 | Convulsions in pregnancy | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-012 | Severe headache with visual disturbance in pregnancy | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-013 | Reduced fetal movement | `configs/danger_signs.yaml` | `source: TODO` — level (YELLOW vs RED) is a clinical judgement we are not qualified to  | `draft` | — | — |
+| DS-020 | Chest discomfort with breathlessness in an adult | `configs/danger_signs.yaml` | `source: TODO` — widely used red-flag combination; specific guideline reference needed. | `draft` | — | — |
+| DS-021 | Chest discomfort alone in an adult | `configs/danger_signs.yaml` | `source: TODO` — level is a clinical judgement; deliberately lower than DS-020. | `draft` | — | — |
+| DS-022 | Unconsciousness at any age | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-023 | Convulsions at any age | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-024 | Active bleeding | `configs/danger_signs.yaml` | `source: TODO` — severity of bleeding is not modelled; this may over-trigger. Clinician | `draft` | — | — |
+| DS-025 | Severe breathlessness | `configs/danger_signs.yaml` | `source: TODO` — no severity qualifier is modelled, so mild breathlessness triggers thi | `draft` | — | — |
+| DS-030 | Snakebite | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-031 | Poisoning or harmful ingestion | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-032 | Heat exposure with altered consciousness | `configs/danger_signs.yaml` | `source: TODO` — 'immediate cooling' may count as treatment advice; check against Hard  | `draft` | — | — |
+| DS-033 | Diarrhoea with inability to drink | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
+| DS-034 | Prolonged fever | `configs/danger_signs.yaml` | `source: TODO` — duration is not modelled, so this fires on any reported fever. Clinici | `draft` | — | — |

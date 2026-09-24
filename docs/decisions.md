@@ -273,3 +273,141 @@ model. The pair is not.
 
 This is also why the majority baseline is worth keeping rather than deleting as trivial:
 it is the concrete demonstration that the headline metric needs its counterweight.
+
+---
+
+## D-014 — numpy pinned below 2 so medspaCy's declared constraints are respected
+
+**Date:** 2026-09-22 · **Phase:** 3
+
+**Decision:** `numpy<2`, giving spaCy 3.7.5 + medspaCy 1.3.1 + thinc 8.2.5 — the
+combination every package actually declares support for.
+
+**What happened:** installing medspaCy into the numpy-2 environment from Phase 2 crashed
+on import with `ValueError: numpy.dtype size changed`, the classic ABI break from a thinc
+wheel compiled against numpy 1.x. Upgrading to spaCy 3.8.16 fixed the crash and ConText
+worked — but medspaCy 1.3.1 pins `spacy<3.8`, so that combination was only reachable by
+overriding a constraint the maintainers set deliberately.
+
+**Alternatives considered:**
+- Force spaCy 3.8 and ignore medspaCy's pin. Rejected: it worked in the cases we tried,
+  which is exactly how this kind of thing hides. A silent behavioural difference in an
+  assertion engine would produce wrong *clinical* output, not a crash.
+- Drop medspaCy and write our own ConText. Genuinely tempting — we supply all our own
+  rules anyway, and a lighter core helps Phase 6's on-phone target. Rejected for now
+  because medspaCy is the reference implementation of ConText and citing it is worth
+  more than the dependency costs. Revisit at Phase 6 if spaCy proves too heavy to ship.
+
+**Why:** the whole Phase 2 test suite (111 tests) passes unchanged on numpy 1.26.4, and
+pandas 3.0.6 and scikit-learn 1.9.1 both work with it, so the cost today is zero.
+
+**Cost to watch:** this pins the project to numpy 1.x. PyTorch and onnxruntime both
+support it, so Phases 4 and 6 are fine, but if a later dependency requires numpy 2 we
+will have to revisit — most likely by dropping medspaCy, per the alternative above.
+
+---
+
+## D-015 — Composite (site + sensation) concepts alongside phrase matching
+
+**Date:** 2026-09-24 · **Phase:** 3
+
+**Decision:** A concept may also be defined as a body **site** plus a **sensation**
+occurring within a token window, in either order.
+
+**What forced it:** the build plan's own worked example. "Papa ke seene mein **subah
+se** bhaaripan hai" puts "since morning" between the site and the sensation, and a
+contiguous phrase list missed the chest pain entirely. Enumerating every possible
+interposition is hopeless; a proximity window is not.
+
+**The false positive it invited, and the fix:** a naive window matched chest_pain in
+"pet mein dard hai lekin seena theek hai" — pain in the *abdomen*, chest explicitly
+fine — because "dard" happened to fall within five tokens of "seena". Each sensation is
+now assigned to its **nearest** site across all composites, which puts "dard" with "pet
+mein" where it belongs. Tested both ways.
+
+**Why not just a model:** a lexicon miss is a one-line fix a reviewer can make and whose
+effect is visible. That property is worth more here than raw coverage.
+
+---
+
+## D-016 — A negation trigger inside a PHRASE concept does not negate it
+
+**Date:** 2026-09-24 · **Phase:** 3
+
+**Decision:** A ConText modifier whose trigger lies inside a concept span is ignored —
+but only when the concept was matched as a **phrase**, not when it was assembled as a
+composite.
+
+**What forced it:** the natural Hinglish for an IMNCI general danger sign is "doodh
+nahi pi raha" (not drinking milk). The concept *is* the inability, and its lexicon entry
+contains "nahi". Off-the-shelf ConText marks it NEGATED and the danger sign silently
+disappears — a RED-level failure producing no error and no log line.
+
+**Why it is restricted to phrase matches:** the opposite case exists too. In "khoon nahi
+beh raha" the concept is assembled from a substance and a flow verb, and the "nahi"
+between them is a genuine denial that must apply. The distinction is whether the
+negation is part of the concept's *definition* (phrase, written that way deliberately)
+or incidental filler inside a window (composite). Both directions are tested.
+
+---
+
+## D-017 — A BACKWARD trigger modifies only its nearest concept
+
+**Date:** 2026-09-24 · **Phase:** 3
+
+**Decision:** medspaCy's token-window scope is narrowed for BACKWARD triggers so that
+each one applies to the single closest preceding concept. FORWARD triggers keep the
+standard scope.
+
+**What forced it:** the worked example again. In "saans phool rahi hai, bukhar nahi
+hai", the trailing "nahi hai" reached back over *both* symptoms and denied the
+breathlessness as well as the fever — turning a RED presentation into nothing at all.
+
+**Why the asymmetry is right:** Hindi negation denies the thing immediately before it.
+English forward negation genuinely does distribute — "no fever or cough" denies both —
+so narrowing it would introduce the opposite error. ConText's window is the right tool
+for English and too blunt for Hindi, which is precisely the gap this project is about.
+
+---
+
+## D-018 — An unknown demographic blocks a rule rather than waving it through
+
+**Date:** 2026-09-24 · **Phase:** 3
+
+**Decision:** If a rule requires age under 5 and the age is `None`, the rule does **not**
+fire. Same for pregnancy.
+
+**Alternatives considered:** fire anyway and let a human sort it out — safer-looking,
+since these are escalating rules.
+
+**Why rejected:** firing on unknown age means treating "we do not know" as "yes", which
+is imputation by another name (Hard Rule 7). It also makes the audit trail dishonest:
+the log would say a child danger sign fired without anyone ever recording a child.
+
+**The cost is real and must be stated in the paper:** MIMIC-IV-ED has no age column, so
+on MIMIC data **no IMNCI child rule can ever fire**. Any evaluation of the child rules
+needs a different dataset or field data.
+
+---
+
+## D-019 — The negation stress set is assistant-written, and labelled as such
+
+**Date:** 2026-09-24 · **Phase:** 3
+
+**Decision:** Ship `evalsets/negation_stress.csv` (66 items), with a prominent provenance
+warning in `evalsets/README.md` and in the demo script's own output.
+
+**The tension:** CLAUDE.md says never to put synthetic or LLM-generated text into a test
+set. These items were drafted by the assistant. The build plan asks for them.
+
+**Why ship it anyway:** the alternative is no negation testing until a native speaker is
+available, which is worse. As a **regression** test it is genuinely valuable — it caught
+three real bugs on its first run (bleeding and snakebite missed when "nahi" was
+interposed; the inflected family word "bache" unrecognised).
+
+**Why it is not an accuracy measurement:** the same assistant wrote the lexicon *and* the
+test items, so it can only contain phrasings that were already thought of. It measures
+internal consistency. It scores 100%, and that number means the system is
+self-consistent — not that it understands how people speak. The README lists what has to
+happen before it becomes a real evaluation set, the key item being items transcribed
+from real ASHA conversations rather than derived from the lexicon.
