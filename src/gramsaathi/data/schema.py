@@ -96,6 +96,14 @@ class PatientRecord(BaseModel):
     pregnant: bool | None = None
     arrival_mode: ArrivalMode = ArrivalMode.UNKNOWN
 
+    # Who the patient is, RELATIVE TO WHOEVER IS SPEAKING. "self" when the
+    # patient describes their own symptoms; "father" when a son describes his
+    # father's. It comes from the intake form, not from the text, because the
+    # text cannot reliably tell us — and without it "Papa ke seene mein dard
+    # hai" is read as someone else's symptom and silently discarded. See the
+    # experiencer gotcha in CLAUDE.md and core/assertion.py.
+    narrator_relation: str = "self"
+
     vitals: Vitals = Field(default_factory=Vitals)
 
     label_scale: LabelScale | None = None

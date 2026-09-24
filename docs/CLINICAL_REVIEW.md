@@ -152,3 +152,40 @@ input, so its wording matters as much as its logic.
 | DS-032 | Heat exposure with altered consciousness | `configs/danger_signs.yaml` | `source: TODO` — 'immediate cooling' may count as treatment advice; check against Hard  | `draft` | — | — |
 | DS-033 | Diarrhoea with inability to drink | `configs/danger_signs.yaml` | `source: TODO` — specific guideline reference needed. | `draft` | — | — |
 | DS-034 | Prolonged fever | `configs/danger_signs.yaml` | `source: TODO` — duration is not modelled, so this fires on any reported fever. Clinici | `draft` | — | — |
+
+---
+
+## CR-004 — The under-triage to over-triage cost ratio
+
+**Raised:** Phase 4, 2026-09-24 · **Status:** `draft_needs_clinician_signoff`
+**Config:** `configs/model.yaml`, `under_triage_cost: 4.0` / `over_triage_cost: 1.0`
+
+The training loss penalises mistakes asymmetrically. Under-triage — telling a sick
+patient to stay home — is currently treated as **four times** worse than over-triage,
+and the penalty also scales with the size of the gap:
+
+| Truth | Predicted | Cost |
+|---|---|---|
+| RED | GREEN | **8** |
+| RED | YELLOW | 4 |
+| YELLOW | GREEN | 4 |
+| GREEN | YELLOW | 1 |
+| GREEN | RED | 2 |
+| anything | itself | 0 |
+
+**4:1 is a starting point we chose, not a validated value.** It is the single knob that
+trades missed REDs against unnecessary referrals, and both sides have a real cost: a
+missed RED can kill someone; an unnecessary referral costs a family a day's wages and a
+bus fare, burns the ASHA worker's credibility, and consumes PHC capacity that another
+patient needed.
+
+**What we need from you:** is 4:1 about right for this setting, or should it be 2:1,
+10:1, or something else? There is no purely technical answer — it depends on how costly
+a wasted trip actually is for these families and how stretched the local PHC is.
+
+Related: **CR-003** (does a GREY on a true RED count as a missed RED?) shapes the same
+trade from the measurement side.
+
+| ID | Item | Config file | Source | Status | Reviewer | Date |
+|---|---|---|---|---|---|---|
+| CR-004 | Under-triage : over-triage cost ratio (4:1) | `configs/model.yaml` | `source: TODO` — our choice; needs clinical and operational judgement | `draft_needs_clinician_signoff` | — | — |

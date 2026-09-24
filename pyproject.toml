@@ -21,6 +21,12 @@ dependencies = [
     # (ValueError: numpy.dtype size changed). medspaCy itself does not pin spaCy.
     "medspacy>=1.3",
     "numpy<2",
+    # Phase 4: the screening model. torch is CPU/MPS on this machine (no CUDA).
+    "torch>=2.2",
+    "transformers>=4.40",
+    # Needed to build tokenizers for SentencePiece-based encoders. IndicBERT is
+    # ALBERT-based and will not load without it.
+    "sentencepiece>=0.2",
 ]
 
 [project.optional-dependencies]

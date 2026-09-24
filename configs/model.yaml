@@ -1,0 +1,55 @@
+# Screening model configuration.
+#
+# The encoder and the knowledge switch are the two things the RQ1/RQ2 ablations
+# vary; everything else is held fixed so a difference between runs is
+# attributable.
+
+# Encoder. Shorthand names resolve to verified HuggingFace ids:
+#   muril     -> google/muril-base-cased    (multilingual, Indian languages)
+#   indicbert -> ai4bharat/indic-bert       (ALBERT-based, Indian languages)
+#   biobert   -> dmis-lab/biobert-v1.1      (English biomedical; no Hindi)
+# All three confirmed to exist on huggingface.co on 2026-09-24.
+# MuRIL is the default: our input is Hindi/Hinglish, which BioBERT cannot read
+# at all and which MuRIL was pretrained on (including transliterated text).
+encoder: muril
+
+# Head:
+#   coral      - ordinal, respects GREEN < YELLOW < RED (default)
+#   evidential - Dirichlet, gives an out-of-distribution signal as well
+head: coral
+
+max_length: 256
+dropout: 0.1
+seed: 42
+
+# --- cost-sensitive loss ------------------------------------------------
+#
+# THE MOST CONSEQUENTIAL NUMBER IN THIS FILE.
+#
+# Under-triage means telling a sick patient to stay home. Over-triage means an
+# unnecessary trip to a PHC. The ratio below says under-triage is treated as
+# four times worse, and the cost also scales with the size of the ordinal gap,
+# so predicting GREEN for a true RED costs 8 while the reverse costs 2.
+#
+# 4:1 is a STARTING POINT, not a validated value. It trades missed REDs against
+# a family's time and money and the PHC's capacity — a clinical and operational
+# judgement, not an engineering one. Listed in docs/CLINICAL_REVIEW.md as
+# CR-004.
+under_triage_cost: 4.0
+over_triage_cost: 1.0
+
+# --- training -----------------------------------------------------------
+# Small batches with gradient accumulation: the development machine is a laptop
+# with Apple MPS, not a datacentre GPU. Effective batch size = 8 x 4 = 32.
+learning_rate: 2.0e-5
+batch_size: 8
+gradient_accumulation_steps: 4
+epochs: 3
+
+# --- abstention (Hard Rule 8) -------------------------------------------
+# The GREY threshold is chosen on VALIDATION data to reach this RED
+# sensitivity, and never on test. max_abstention caps the trade: a system that
+# abstains on most cases has stopped being useful to an ASHA worker, whatever
+# its sensitivity.
+target_red_sensitivity: 0.95
+max_abstention: 0.5

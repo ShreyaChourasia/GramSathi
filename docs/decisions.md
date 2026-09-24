@@ -411,3 +411,109 @@ internal consistency. It scores 100%, and that number means the system is
 self-consistent — not that it understands how people speak. The README lists what has to
 happen before it becomes a real evaluation set, the key item being items transcribed
 from real ASHA conversations rather than derived from the lexicon.
+
+---
+
+## D-020 — Model loading lives outside the core, behind a Protocol
+
+**Date:** 2026-09-24 · **Phase:** 4
+
+**Decision:** `gramsaathi.core` may *run* a model but never *fetch* one.
+`core/screen.py` defines a two-line `Predictor` protocol; the transformers code lives in
+the new `gramsaathi.model` package. `tests/test_architecture.py` now fails the build if
+anything under `core/` imports `transformers`/`huggingface_hub` or calls
+`from_pretrained`.
+
+**The tension:** Hard Rule 1 forbids the core importing "anything that calls the
+internet". `transformers` does — `from_pretrained` downloads weights on a cache miss.
+But local inference is exactly the deterministic offline computation the rule is meant
+to protect.
+
+**Why the seam is where it is:** *running* a loaded model is deterministic and offline;
+*loading* one is a network call that would happen in the middle of a screening decision.
+Splitting on that boundary keeps the rule meaningful instead of either gutting it or
+banning the model outright. It also pays off in Phase 6: the core has no transformers
+dependency to carry onto a phone.
+
+**Belt and braces:** `build_model` passes `local_files_only=True` by default, so a cache
+miss raises instead of silently downloading. `scripts/fetch_model.py` makes downloading a
+deliberate, separate act.
+
+---
+
+## D-021 — Calibration takes validation arrays and nothing else
+
+**Date:** 2026-09-24 · **Phase:** 4
+
+**Decision:** `fit_on_validation(val_logits, val_labels, ...)` has no parameter through
+which test data could arrive, and a test asserts its exact signature.
+
+**Why by signature rather than by comment:** Hard Rule 8 says the abstention threshold is
+calibrated on validation, never test. That rule does not break by decision — it breaks by
+a `fit(...)` call that happens to be handed the wrong array during a late-night
+experiment. A function that cannot accept test data cannot be given it.
+
+The returned `Calibration` also carries `fitted_on="val"` and `n_fitted`, so a threshold
+can always be traced to the data that produced it.
+
+---
+
+## D-022 — The danger-sign override runs AFTER abstention
+
+**Date:** 2026-09-24 · **Phase:** 4
+
+**Decision:** `screen()` runs model -> calibrate/abstain -> override. A GREY case that
+matched a RED rule comes out **RED**, not GREY.
+
+**Alternatives considered:** override first, then abstain. Rejected.
+
+**Why:** the override exists to catch what the model missed, so it must be able to rescue
+a case the model was unsure about. If abstention ran last, uncertainty could bury a
+danger sign — the system would answer "not sure" about a snakebite. That is precisely
+backwards: uncertainty is a reason to escalate, never a reason to suppress evidence.
+
+The override is applied to the model's *underlying* best guess rather than to GREY,
+because GREY has no severity to escalate from (D-008). When this happens the result
+carries an explicit note saying the model abstained and which rule forced the level.
+
+---
+
+## D-023 — `PatientRecord.narrator_relation`
+
+**Date:** 2026-09-24 · **Phase:** 4
+
+**Decision:** Added `narrator_relation: str = "self"` to the record schema, round-tripped
+through parquet, and passed into the assertion engine by `screen()`.
+
+**What forced it:** the first end-to-end `screen()` run on the build plan's worked
+example returned **all three concepts denied**. The record had no field saying the
+patient was the father, so experiencer resolution defaulted to "self" and correctly read
+"Papa ke seene mein dard hai" as somebody else's symptom — and discarded a RED.
+
+The behaviour was right; the schema was missing the input it needed. CLAUDE.md says the
+intake form records who the patient is, and now the record does too.
+
+**Worth noting:** this only surfaced because the worked example was run end to end.
+Phase 3 passed it by supplying `PatientContext` by hand, which quietly hid the gap.
+
+---
+
+## D-024 — CORAL ordinal head as the default
+
+**Date:** 2026-09-24 · **Phase:** 4
+
+**Decision:** Default head is CORAL (shared weight vector, one bias per cut point). The
+evidential Dirichlet head is available via config.
+
+**Why ordinal at all:** GREEN < YELLOW < RED is ordered, and a plain three-way classifier
+treats "GREEN called RED" and "GREEN called YELLOW" as equally wrong.
+
+**Why CORAL specifically:** the shared weights guarantee the cumulative probabilities
+stay ordered — the model cannot output P(>=RED) greater than P(>=YELLOW). An
+unconstrained classifier can, and both the abstention threshold and the escalate-only
+override assume the ordering is real. Tested directly.
+
+**Why the evidential head stays available:** it distinguishes "borderline" from "never
+seen anything like this", which a softmax cannot. That matters when the input is a
+language the training data never contained — the likeliest failure mode of this whole
+system. KUTS uses the same construction (docs/kuts_notes.md), minus the calibration.

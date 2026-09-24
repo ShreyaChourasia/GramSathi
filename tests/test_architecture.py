@@ -37,11 +37,20 @@ FORBIDDEN_MODULES = frozenset(
         "telnetlib",
         "smtplib",
         "xmlrpc",
+        # Model loading can reach the internet: `from_pretrained` downloads
+        # weights unless told otherwise. Inference itself is offline and
+        # deterministic, so torch is allowed in the core — but anything that
+        # *fetches* a model lives in gramsaathi.model instead, behind the
+        # Predictor protocol in core/screen.py. See decisions.md D-020.
+        "transformers",
+        "huggingface_hub",
+        "datasets",
+        "tokenizers",
     }
 )
 
 # Fully-qualified prefixes the core may never import from.
-FORBIDDEN_PREFIXES = ("gramsaathi.agents", "gramsaathi.api")
+FORBIDDEN_PREFIXES = ("gramsaathi.agents", "gramsaathi.api", "gramsaathi.model")
 
 
 def _imported_names(tree: ast.AST) -> list[str]:
@@ -80,6 +89,28 @@ def test_core_has_no_forbidden_imports() -> None:
         "Hard Rule 1 violated — the screening core must stay deterministic and offline:\n  "
         + "\n  ".join(violations)
     )
+
+
+def test_core_does_not_load_models_itself() -> None:
+    """The core may *run* a model but must never *fetch* one.
+
+    `from_pretrained` downloads weights on a cache miss, which is a network call
+    in the middle of a screening decision. Loading therefore lives in
+    `gramsaathi.model`, and the core receives an already-built predictor.
+    """
+    offenders: list[str] = []
+    for path in _core_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            # AST, not grep: the docstring above explains this rule and must
+            # not trip it. Same reason the import scan parses rather than greps.
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "from_pretrained"
+            ):
+                offenders.append(f"{path.name}:{node.lineno}")
+    assert not offenders, f"core code calling from_pretrained: {offenders}"
 
 
 def test_the_scanner_actually_catches_a_violation(tmp_path: Path) -> None:
