@@ -51,6 +51,26 @@ composite_concepts:
       hi: [दर्द, भारीपन, जकड़न, दबाव, तकलीफ]
       hi_latn: [dard, bhaaripan, bhaari, jakadan, jakdan, dabaav, takleef]
 
+  - id: breathlessness
+    name: Breathlessness (breath + difficulty word)
+    max_gap_tokens: 4
+    note: >
+      Composite for the same reason as bleeding: "saans NAHI phool rahi" is the
+      natural way to deny breathlessness, and the interposed negation breaks a
+      contiguous phrase match. Without this the concept is not detected at all,
+      so the system cannot tell "they said no" from "nobody asked" — and the
+      clarification agent would ask a question the family already answered.
+    source: "TODO"
+    status: draft_needs_clinician_signoff
+    site:
+      en: [breath, breathing]
+      hi: [सांस, साँस, दम]
+      hi_latn: [saans, sans, saas, dam]
+    sensation:
+      en: [short, fast, difficulty, trouble, hard, gasping]
+      hi: [फूल, तेज, तकलीफ, घुट, उखड़]
+      hi_latn: [phool, phul, fool, tez, takleef, taklif, ghut, ukhad, chal]
+
   - id: bleeding
     name: Bleeding (substance + flow verb)
     max_gap_tokens: 4

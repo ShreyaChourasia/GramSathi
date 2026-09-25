@@ -163,14 +163,14 @@ GramSathi/
 
 ## Current status  (update at the end of every phase)
 
-- Current phase: **4 — complete.** Next up: Phase 5 (agentic layer).
-- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 291 passed; `make lint` → clean. Pinned to **numpy<2** so medspaCy's `spacy<3.8` constraint is respected (D-014).
+- Current phase: **5 — complete.** Next up: Phase 6 (edge compression, RQ4).
+- Environment: Python **3.11.14** via `uv` in `.venv/` (system + anaconda Pythons untouched). macOS arm64, device = **MPS** (no CUDA). `make test` → 384 passed; `make lint` → clean. Pinned to **numpy<2** so medspaCy's `spacy<3.8` constraint is respected (D-014).
 - Data available: **MIMIC-IV-ED demo loaded** at `data/raw/mimic-iv-ed-demo-2.2/` (checksums verified) — 222 stays / 64 patients, processed into `data/processed/{train,val,test}.parquet`. KTAS: **not yet** (`data/raw/ktas/data.csv`). Full MIMIC: PhysioNet application pending.
 - **Demo caveats that constrain Phase 2:** label distribution is severely skewed (52% RED); **GREEN has only 2 examples, both in train — val and test have zero**, so macro-averaged metrics on the demo are meaningless, not merely weak. 15 records are unlabelled and must be filtered. `build_dataset.py` prints both as warnings.
-- Clinical items awaiting review: **26 items** (incl. **CR-004**, the 4:1 under-triage:over-triage cost ratio — the sharpest one) — CR-001/002 (colour mappings), CR-003 (does a GREY on a true RED count as a missed RED?), CR-100/101 (lexicon, assertion rules) and **20 danger-sign rules DS-001…DS-034**. See `docs/CLINICAL_REVIEW.md`. **This is now the project's largest open item.**
+- Clinical items awaiting review: **29 items** (incl. **CR-005** self-harm triggers + the unverified Tele-MANAS number) (incl. **CR-004**, the 4:1 under-triage:over-triage cost ratio — the sharpest one) — CR-001/002 (colour mappings), CR-003 (does a GREY on a true RED count as a missed RED?), CR-100/101 (lexicon, assertion rules) and **20 danger-sign rules DS-001…DS-034**. See `docs/CLINICAL_REVIEW.md`. **This is now the project's largest open item.**
 - Phase 3 caveat: the negation stress set scores 100% but was **assistant-written**, and the same assistant wrote the lexicon — it measures internal consistency, not real-world accuracy. See `evalsets/README.md`.
 - Clinical co-investigator: **not yet confirmed** — all clinical content is draft.
-- Ollama: **installed (0.34.0), not yet verified**; `llama3.1:8b` not pulled. Phase 5.
+- Ollama: **0.34.0 running, `llama3.1:8b` pulled and exercised live.** On the first real session the model tried to downgrade RED→YELLOW and the clamp blocked it — see `docs/phase-notes/phase-5.md`.
 - Flutter: not installed. Phase 8.
 
 ## Commands
@@ -187,6 +187,7 @@ GramSathi/
 - Score negation stress set: `uv run python scripts/core_demo.py --stress`
 - Fetch encoder: `uv run python scripts/fetch_model.py` (deliberate; the model code is `local_files_only` by default)
 - Train: `uv run python scripts/train_model.py --knowledge none|vitals|danger_signs`
+- Full session: `uv run python scripts/run_session.py "<text>" --patient father --age 58 --lat 23.4 --lon 85.45` (add `--no-llm` to force the deterministic path)
 - One experiment: `uv run python scripts/report.py configs/experiments/<name>.yaml` (add `--allow-test` only for a final evaluation)
 
 No need to activate the venv — every target runs through `uv run`.

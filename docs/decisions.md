@@ -517,3 +517,99 @@ override assume the ordering is real. Tested directly.
 seen anything like this", which a softmax cannot. That matters when the input is a
 language the training data never contained — the likeliest failure mode of this whole
 system. KUTS uses the same construction (docs/kuts_notes.md), minus the calibration.
+
+---
+
+## D-025 — Safeguarding is deterministic and runs before everything
+
+**Date:** 2026-09-25 · **Phase:** 5
+
+**Decision:** The self-harm check is plain substring matching against a config list, runs
+as the first node in the session graph, and can end the session on its own. No LLM is
+involved, and a test asserts the class contains no LLM references.
+
+**Why not use the LLM:** it would be better at catching indirect expressions of distress.
+But an LLM that is down, slow, or having a bad sample fails *silently*, and this is the
+one path where silent failure is least acceptable. A blunt list that always runs beats a
+subtle judgement that sometimes does not.
+
+**Why no colour:** returning RED would push an ASHA worker toward an ambulance when what
+is needed is a person staying on the line. Hard Rule 9 says this exits triage, and
+"exits" has to mean no colour, not a colour plus a note.
+
+**Deliberately biased toward false positives:** a wrongly-triggered safeguarding path
+costs a conversation; a missed one can cost a life.
+
+---
+
+## D-026 — Questions are selected deterministically; the LLM only phrases
+
+**Date:** 2026-09-25 · **Phase:** 5
+
+**Decision:** `find_near_misses` + `select_questions` choose which questions to ask, in
+code. The LLM is not consulted about selection.
+
+**Why:** which question to ask is a safety-relevant decision — it determines what evidence
+the system gets — and it should not change because a model sampled differently. With
+Ollama down, the scripted tree is not a degraded mode; it asks the same questions in the
+same order.
+
+**Near misses are the whole idea:** a rule with some conditions satisfied and one missing
+identifies the only question whose answer can change the colour. Ranking by the severity
+of the rule that would complete means a budget of three is spent on the ones that could
+reveal a RED.
+
+---
+
+## D-027 — An unparseable reply keeps the core level; an invalid level sets GREY
+
+**Date:** 2026-09-25 · **Phase:** 5
+
+**Decision:** Garbage from the model (no JSON at all) is treated as "verification did not
+happen" and the core level stands. A well-formed reply naming a level we do not recognise
+sets GREY.
+
+**Why the distinction:** garbage is the same situation as the LLM being down, and that
+already keeps the core level — verification is an *additional* safety net, never a
+prerequisite for an answer. Forcing GREY on garbage would let a flaky model push every
+case to a human, swamping the CHO and teaching workers to ignore GREY.
+
+A reply that is well-formed but meaningless is different: the model *did* answer, so we
+cannot call it "no verification". We treat it as an unusable one and route to a person.
+
+---
+
+## D-028 — `StubPredictor` must hash explicitly, not use `hash()`
+
+**Date:** 2026-09-25 · **Phase:** 5
+
+**Decision:** `StubPredictor` derives its per-prompt seed with SHA-256 rather than
+`hash()`.
+
+**What happened:** it originally used `abs(hash((seed, prompt)))`. Python salts string
+hashing per process, so the "deterministic" stub returned different logits on every run.
+Tests passed individually and failed in the full suite, and in one run the stub produced
+GREY, which surfaced a second bug (below). This is the same mistake D-005 fixed in the
+splitter — a reminder that `hash()` is never right for anything that must be reproducible.
+
+**The second bug it exposed:** `VerificationResult.clamped` called
+`more_severe(core_level, agent_level)` without guarding against a GREY core, and
+`more_severe` refuses to rank GREY (D-008). Both fixed; the flakiness is what led to it.
+
+---
+
+## D-029 — Resource state is confined to the referral agent
+
+**Date:** 2026-09-25 · **Phase:** 5
+
+**Decision:** Facility lists, opening hours, distances and capabilities are read only by
+`agents/referral.py`. A test walks the AST of every file in `core/` and fails if any of
+them imports it.
+
+**Why:** Hard Rule 5. How sick someone is cannot depend on how busy the hospital is. The
+colour is decided first; where to go is a separate question answered afterwards. Keeping
+them in different modules, with a test enforcing it, means the coupling cannot creep back
+in through a convenient import.
+
+The referral agent is also deterministic — choosing a hospital in an emergency is not a
+job for a language model, and the answer must be identical with Ollama stopped.

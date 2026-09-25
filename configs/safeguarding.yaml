@@ -1,0 +1,124 @@
+# Self-harm and suicidal content — the path OUT of triage (Hard Rule 9).
+#
+# DRAFT — needs review by a clinician AND ideally by someone with mental-health
+# first-aid training. See docs/CLINICAL_REVIEW.md, CR-005.
+#
+# HOW THIS DIFFERS FROM EVERY OTHER RULE IN THE PROJECT
+#
+# Danger-sign rules raise a colour. This one produces NO COLOUR AT ALL. A person
+# in crisis is not a triage category, and returning "RED" for them would push an
+# ASHA worker toward an ambulance when what is needed is a human being staying
+# on the line.
+#
+# It is also deliberately DETERMINISTIC and runs BEFORE the model. An LLM must
+# never be the thing that decides whether someone gets a crisis response,
+# because an LLM that is down, slow or wrong fails silently.
+#
+# BIAS TOWARD FALSE POSITIVES. A wrongly-triggered safeguarding path costs a
+# conversation. A missed one can cost a life. The triggers below are therefore
+# broad, and the response is to CONNECT A HUMAN, never to diagnose.
+
+status: draft_needs_clinician_signoff
+version: 0.1.0
+
+# Any of these in the text exits triage immediately.
+triggers:
+  en:
+    - kill myself
+    - killing myself
+    - end my life
+    - end it all
+    - take my own life
+    - want to die
+    - wants to die
+    - better off dead
+    - suicide
+    - suicidal
+    - hang myself
+    - hanged herself
+    - hanged himself
+    - tried to hang
+    - drank poison to die
+    - self harm
+    - self-harm
+    - cut myself
+    - cutting herself
+    - cutting himself
+    - no reason to live
+    - cannot go on
+  hi:
+    - आत्महत्या
+    - जान दे दूंगा
+    - जान दे दूंगी
+    - मरना चाहता हूं
+    - मरना चाहती हूं
+    - फांसी लगा
+    - जीना नहीं चाहता
+    - जीने का मन नहीं
+    - खुद को नुकसान
+  hi_latn:
+    - aatmahatya
+    - atmahatya
+    - jaan de dunga
+    - jaan de dungi
+    - jaan dena chahta
+    - jaan dena chahti
+    - marna chahta hoon
+    - marna chahti hoon
+    - marna chahta hai
+    - phansi laga
+    - fansi laga
+    - jeena nahi chahta
+    - jeene ka mann nahi
+    - khud ko nuksan
+    - zeher kha kar marna
+
+# Shown to the ASHA worker. Never a diagnosis, never advice about treatment —
+# it tells the worker what to DO and gives them words to say.
+response:
+  headline_en: "Stay with this person. Do not leave them alone."
+  headline_hi: "इस व्यक्ति के साथ रहें। उन्हें अकेला न छोड़ें।"
+  actions:
+    - id: SG-A1
+      en: "Stay with the person and keep talking to them."
+      hi: "व्यक्ति के साथ रहें और उनसे बात करते रहें।"
+    - id: SG-A2
+      en: "Move anything obviously dangerous out of reach if you can do so calmly."
+      hi: "अगर शांति से कर सकें तो खतरनाक चीजें दूर कर दें।"
+    - id: SG-A3
+      en: "Call the Tele-MANAS national mental health helpline: 14416."
+      hi: "टेली-मानस मानसिक स्वास्थ्य हेल्पलाइन पर कॉल करें: 14416।"
+    - id: SG-A4
+      en: "Contact your CHO or supervising doctor now and tell them what was said."
+      hi: "अभी अपने CHO या डॉक्टर से संपर्क करें और उन्हें बताएं।"
+    - id: SG-A5
+      en: "If the person has already taken something or is injured, call 108."
+      hi: "अगर व्यक्ति ने कुछ खा लिया है या घायल है, तो 108 पर कॉल करें।"
+
+# Helplines. VERIFY BEFORE ANY FIELD USE — a wrong number in a crisis is worse
+# than no number, and numbers change.
+helplines:
+  - name: Tele-MANAS
+    number: "14416"
+    note: "National mental health helpline (Ministry of Health and Family Welfare)."
+    source: "TODO - number must be re-verified before deployment"
+    status: draft_needs_clinician_signoff
+  - name: Emergency ambulance
+    number: "108"
+    note: "For a person who has already ingested something or is injured."
+    source: "TODO - re-verify"
+    status: draft_needs_clinician_signoff
+
+open_questions:
+  - >
+    The trigger list is broad on purpose, but it will still miss indirect
+    expressions of distress ("ab kya faayda", "sab khatam ho gaya") that a human
+    would catch. Should the list be widened, accepting more false positives?
+  - >
+    Should a safeguarding trigger ALSO run the physical triage? Someone who has
+    swallowed pesticide needs both a crisis response and an ambulance. Currently
+    DS-031 (poisoning) would fire in the same text, but we deliberately return
+    no colour. Is that the right call?
+  - >
+    Is Tele-MANAS (14416) the right first number for rural users, or is there a
+    state-level service that answers faster?

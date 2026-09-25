@@ -27,6 +27,11 @@ dependencies = [
     # Needed to build tokenizers for SentencePiece-based encoders. IndicBERT is
     # ALBERT-based and will not load without it.
     "sentencepiece>=0.2",
+    # Phase 5: the agentic layer. `ollama` talks to a LOCAL server only — no
+    # data leaves the machine, which is what makes it usable with credentialed
+    # data. Neither package may be imported from gramsaathi.core (Hard Rule 1).
+    "langgraph>=0.2",
+    "ollama>=0.3",
 ]
 
 [project.optional-dependencies]

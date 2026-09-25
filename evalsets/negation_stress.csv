@@ -65,3 +65,8 @@ NS-063,hi_latn,padosi ko bukhar hai,self,30,fever,OTHER_PERSON,neighbour is neve
 NS-064,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,chest_pain,ASSERTED,worked example from the build plan
 NS-065,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,breathlessness,ASSERTED,worked example - must not be caught by the trailing negation
 NS-066,hi_latn,"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar nahi hai",father,58,fever,NEGATED,worked example - only the fever is denied
+NS-067,hi_latn,saans nahi phool rahi,self,40,breathlessness,NEGATED,interposed negation - needs the composite matcher
+NS-068,hi_latn,saans phool rahi hai,self,40,breathlessness,ASSERTED,positive control for the composite
+NS-069,hi_latn,khoon nahi beh raha,self,30,bleeding,NEGATED,interposed negation in a composite
+NS-070,hi_latn,"seene mein dard hai lekin saans nahi phool rahi",self,58,chest_pain,ASSERTED,two concepts, only one denied
+NS-071,hi_latn,"seene mein dard hai lekin saans nahi phool rahi",self,58,breathlessness,NEGATED,the denied one

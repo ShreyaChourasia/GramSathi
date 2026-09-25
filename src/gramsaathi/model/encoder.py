@@ -11,6 +11,7 @@ screening run. Downloading is a deliberate, separate act — see
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -181,6 +182,11 @@ class StubPredictor:
     def predict_logits(self, prompts: list[str]) -> np.ndarray:
         rows = []
         for prompt in prompts:
-            generator = np.random.default_rng(abs(hash((self.seed, prompt))) % (2**32))
-            rows.append(generator.normal(size=N_CLASSES) + self.bias)
+            # sha256, NOT hash(): Python salts string hashing per process, so
+            # hash() would give different logits on every run and the "stub" would
+            # be a source of flakiness rather than a fixture. Same reason
+            # data/splits.py hashes explicitly.
+            digest = hashlib.sha256(f"{self.seed}:{prompt}".encode()).digest()
+            seed = int.from_bytes(digest[:8], "big") % (2**32)
+            rows.append(np.random.default_rng(seed).normal(size=N_CLASSES) + self.bias)
         return np.asarray(rows, dtype=float)

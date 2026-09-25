@@ -1,0 +1,114 @@
+# ############################################################################
+# ##                                                                        ##
+# ##   THESE FACILITIES ARE FAKE. THEY DO NOT EXIST.                        ##
+# ##                                                                        ##
+# ##   Invented names, invented coordinates, invented phone numbers, in a    ##
+# ##   fictional district. They exist ONLY so the referral agent has         ##
+# ##   something to run against in tests and demos.                          ##
+# ##                                                                        ##
+# ##   Sending a real ASHA worker to an address from this file would send    ##
+# ##   a patient to an empty field. Before ANY field use this must be        ##
+# ##   replaced with a verified facility list from the district health       ##
+# ##   administration, and the phone numbers re-checked, because a number    ##
+# ##   that rings out during an emergency is worse than no number.           ##
+# ##                                                                        ##
+# ############################################################################
+
+status: FAKE_SAMPLE_DATA_DO_NOT_DEPLOY
+version: 0.1.0
+
+# Deliberately obvious: every name is "Sample", every phone number uses the
+# 555-reserved convention, and the district does not exist.
+district: "Sample District (fictional)"
+
+facilities:
+  - id: FAC-001
+    name: "Sample Sub-Centre A"
+    type: sub_centre
+    lat: 23.4100
+    lon: 85.4400
+    open_24x7: false
+    hours: "09:00-16:00"
+    phone: "+91-555-0100"
+    capabilities: [basic_care, referral]
+
+  - id: FAC-002
+    name: "Sample Ayushman Arogya Mandir B"
+    type: aam
+    lat: 23.3900
+    lon: 85.4700
+    open_24x7: false
+    hours: "09:00-17:00"
+    phone: "+91-555-0101"
+    capabilities: [basic_care, esanjeevani, referral]
+
+  - id: FAC-003
+    name: "Sample Primary Health Centre C"
+    type: phc
+    lat: 23.3600
+    lon: 85.5100
+    open_24x7: true
+    hours: "24x7"
+    phone: "+91-555-0102"
+    capabilities: [basic_care, esanjeevani, referral, obstetric_basic]
+
+  - id: FAC-004
+    name: "Sample Community Health Centre D"
+    type: chc
+    lat: 23.3200
+    lon: 85.5600
+    open_24x7: true
+    hours: "24x7"
+    phone: "+91-555-0103"
+    capabilities: [basic_care, referral, obstetric_care, antivenom, emergency]
+
+  - id: FAC-005
+    name: "Sample District Hospital E"
+    type: district_hospital
+    lat: 23.2700
+    lon: 85.6200
+    open_24x7: true
+    hours: "24x7"
+    phone: "+91-555-0104"
+    capabilities:
+      [basic_care, referral, obstetric_care, antivenom, emergency, surgery, blood_bank]
+
+# Which capability a situation requires. Draft — see CR-007.
+capability_rules:
+  snakebite: antivenom
+  poisoning: emergency
+  pregnancy: obstetric_care
+  emergency: emergency
+
+# What each colour means operationally. The RED action is not a facility choice
+# — it is calling 108 — because waiting to choose a hospital costs time.
+actions:
+  RED:
+    call: "108"
+    en: "Call 108 now for an ambulance. Go to the nearest facility that can treat this."
+    hi: "अभी 108 पर एम्बुलेंस के लिए कॉल करें। नजदीकी सक्षम अस्पताल जाएं।"
+    require_24x7: true
+  YELLOW:
+    en: "See a doctor within 24 hours at the PHC or CHC. If you cannot go, use eSanjeevani."
+    hi: "24 घंटे के अंदर PHC या CHC में डॉक्टर को दिखाएं। न जा सकें तो eSanjeevani इस्तेमाल करें।"
+    require_24x7: false
+  GREEN:
+    en: "Home care for now. Visit the AAM this week, and the ASHA worker will follow up."
+    hi: "अभी घर पर देखभाल। इस हफ्ते AAM जाएं, ASHA कार्यकर्ता फॉलो-अप करेंगी।"
+    require_24x7: false
+  GREY:
+    en: "Speak to a CHO or doctor now by teleconsultation."
+    hi: "अभी CHO या डॉक्टर से टेली-परामर्श पर बात करें।"
+    require_24x7: false
+
+open_questions:
+  - >
+    Distance here is straight-line (haversine). In hill and forest districts the
+    nearest facility by road can be very different from the nearest by air, and
+    in monsoon a road may not exist at all. Real routing needs road data we do
+    not have. Is straight-line distance acceptable as a first version, clearly
+    labelled?
+  - >
+    We assume a facility with `antivenom` in its capability list actually has
+    antivenom in stock today. Stock-outs are common. Should the referral agent
+    say "call ahead and confirm antivenom is available" for snakebite?

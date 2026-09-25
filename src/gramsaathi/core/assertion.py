@@ -346,17 +346,34 @@ class AssertionEngine:
             return pairs
 
         keep: set[tuple[int, int, str]] = set()
-        by_trigger: dict[tuple[int, str], list[tuple[int, int]]] = {}
+        by_trigger: dict[tuple[int, str], list[int]] = {}
         for index, assertion, _, direction, trigger_start in pairs:
             if direction != "BACKWARD":
                 continue
-            by_trigger.setdefault((trigger_start, assertion.value), []).append(
-                (index, concepts[index].end_char)
-            )
+            by_trigger.setdefault((trigger_start, assertion.value), []).append(index)
 
         for (trigger_start, category), reached in by_trigger.items():
-            preceding = [(end, i) for i, end in reached if end <= trigger_start]
-            chosen = max(preceding)[1] if preceding else max(reached, key=lambda r: r[1])[0]
+            # A concept whose own span CONTAINS the trigger wins outright. In
+            # "seene mein dard hai lekin saans NAHI phool rahi" the negation sits
+            # inside the breathlessness composite, and it plainly denies the
+            # breathlessness — not the chest pain that merely happens to end
+            # earlier. Without this the two swap, which is worse than useless.
+            containing = [
+                i for i in reached if concepts[i].start_char <= trigger_start < concepts[i].end_char
+            ]
+            if containing:
+                chosen = min(containing, key=lambda i: concepts[i].start_char)
+            else:
+                preceding = [
+                    (concepts[i].end_char, i)
+                    for i in reached
+                    if concepts[i].end_char <= trigger_start
+                ]
+                chosen = (
+                    max(preceding)[1]
+                    if preceding
+                    else max(reached, key=lambda i: concepts[i].end_char)
+                )
             keep.add((chosen, trigger_start, category))
 
         return [p for p in pairs if p[3] != "BACKWARD" or (p[0], p[4], p[1].value) in keep]

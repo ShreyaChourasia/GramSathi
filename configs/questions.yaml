@@ -1,0 +1,148 @@
+# Clarification questions — what to ask when one answer would change the colour.
+#
+# DRAFT — needs review by a clinician (are these the right questions?) and by a
+# native Hindi speaker (are they phrased the way an ASHA worker would ask?).
+# See docs/CLINICAL_REVIEW.md, CR-006.
+#
+# HOW A QUESTION GETS CHOSEN
+#
+# A rule is a "near miss" when some of its conditions are satisfied and one is
+# not. Asking about the missing condition is the only question whose answer can
+# actually change the outcome. Everything else is conversation.
+#
+# Questions are ranked by the SEVERITY of the rule they would complete, so with
+# a budget of three questions we spend them on the ones that could reveal a RED.
+#
+# WORDING RULES
+#   - Answerable yes/no by a frightened family member, not a clinician.
+#   - No medical vocabulary. "Saans phool rahi hai?" not "dyspnoea?".
+#   - Never leading. "Kya seene mein dard hai?" not "Seene mein dard hai na?"
+#     — a leading question in a language the asker is more fluent in than the
+#     answerer produces agreement, not information.
+
+status: draft_needs_clinician_signoff
+version: 0.1.0
+
+max_questions: 3
+max_seconds: 90
+
+questions:
+  - concept: chest_pain
+    en: "Is there any pain, heaviness or tightness in the chest?"
+    hi: "क्या सीने में दर्द, भारीपन या जकड़न है?"
+    hi_latn: "Kya seene mein dard, bhaaripan ya jakadan hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: breathlessness
+    en: "Is the breathing fast, or is it hard to breathe?"
+    hi: "क्या सांस तेज चल रही है या सांस लेने में तकलीफ है?"
+    hi_latn: "Kya saans tez chal rahi hai ya saans lene mein takleef hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: unconscious
+    en: "Is the person awake and responding normally to you?"
+    hi: "क्या व्यक्ति होश में है और आपसे ठीक से बात कर रहा है?"
+    hi_latn: "Kya vyakti hosh mein hai aur aapse theek se baat kar raha hai?"
+    invert: true   # a NO here means the concept is present
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: convulsions
+    en: "Have there been any fits, jerking or stiffening of the body?"
+    hi: "क्या दौरे पड़े, झटके आए या शरीर अकड़ा?"
+    hi_latn: "Kya daure pade, jhatke aaye ya sharir akda?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: unable_to_drink
+    en: "Is the person able to drink water or feed normally?"
+    hi: "क्या व्यक्ति पानी पी पा रहा है या ठीक से दूध पी रहा है?"
+    hi_latn: "Kya vyakti pani pi pa raha hai ya theek se doodh pi raha hai?"
+    invert: true
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: vomits_everything
+    en: "Does the person bring up everything they eat or drink?"
+    hi: "क्या जो भी खाता-पीता है सब उल्टी हो जाती है?"
+    hi_latn: "Kya jo bhi khata-peeta hai sab ulti ho jati hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: bleeding
+    en: "Is there any bleeding now?"
+    hi: "क्या अभी कहीं से खून बह रहा है?"
+    hi_latn: "Kya abhi kahin se khoon beh raha hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: vaginal_bleeding
+    en: "Is there any bleeding from the vagina?"
+    hi: "क्या योनि से खून आ रहा है?"
+    hi_latn: "Kya yoni se khoon aa raha hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: fever
+    en: "Does the body feel hot, or has there been fever?"
+    hi: "क्या शरीर गरम है या बुखार आया है?"
+    hi_latn: "Kya sharir garam hai ya bukhar aaya hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: severe_headache
+    en: "Is there a very bad headache?"
+    hi: "क्या सिर में बहुत तेज दर्द है?"
+    hi_latn: "Kya sir mein bahut tez dard hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: blurred_vision
+    en: "Is the eyesight blurred, or are there spots in front of the eyes?"
+    hi: "क्या धुंधला दिख रहा है या आंखों के आगे धब्बे हैं?"
+    hi_latn: "Kya dhundhla dikh raha hai ya aankhon ke aage dhabbe hain?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: reduced_fetal_movement
+    en: "Is the baby moving as usual in the womb?"
+    hi: "क्या पेट में बच्चा पहले जैसा हिल रहा है?"
+    hi_latn: "Kya pet mein bacha pehle jaisa hil raha hai?"
+    invert: true
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: diarrhoea
+    en: "Have there been loose motions?"
+    hi: "क्या दस्त हो रहे हैं?"
+    hi_latn: "Kya dast ho rahe hain?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: severe_abdominal_pain
+    en: "Is there severe pain in the stomach?"
+    hi: "क्या पेट में बहुत तेज दर्द है?"
+    hi_latn: "Kya pet mein bahut tez dard hai?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+  - concept: heat_exposure
+    en: "Has the person been working or walking in strong sun?"
+    hi: "क्या व्यक्ति तेज धूप में काम या चल रहा था?"
+    hi_latn: "Kya vyakti tez dhoop mein kaam ya chal raha tha?"
+    source: TODO
+    status: draft_needs_clinician_signoff
+
+open_questions:
+  - >
+    The `invert: true` questions are phrased positively ("is the person awake?")
+    because asking "is the person unconscious?" of a frightened relative invites
+    a confused answer. But inverted logic is a classic source of bugs, and a
+    mis-set flag would turn a danger sign into its opposite. Should we instead
+    phrase every question so that YES always means the symptom is present, even
+    where that reads awkwardly?
+  - >
+    Three questions is the budget. Is that the right number for a real ASHA
+    interaction, where each question costs time and the family's patience?

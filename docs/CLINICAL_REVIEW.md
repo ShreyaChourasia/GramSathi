@@ -189,3 +189,61 @@ trade from the measurement side.
 | ID | Item | Config file | Source | Status | Reviewer | Date |
 |---|---|---|---|---|---|---|
 | CR-004 | Under-triage : over-triage cost ratio (4:1) | `configs/model.yaml` | `source: TODO` — our choice; needs clinical and operational judgement | `draft_needs_clinician_signoff` | — | — |
+
+---
+
+## Phase 5 items — agents, questions, safeguarding, facilities
+
+### CR-005 — The self-harm trigger list and crisis response
+
+**Config:** `configs/safeguarding.yaml` · **Status:** `draft_needs_clinician_signoff`
+
+This is the one path that produces **no triage colour at all**. A person in crisis is
+not a triage category, and returning RED would push an ASHA worker toward an ambulance
+when what is needed is a human staying with them. It is deterministic and runs before
+everything else, so no downstream failure can skip it.
+
+**The list is deliberately broad** — a false positive costs a conversation, a missed one
+can cost a life. It still misses indirect expressions ("ab kya faayda", "sab khatam ho
+gaya") that a person would catch.
+
+**We need you to:**
+1. Review the trigger phrases — especially the Hindi and Hinglish, which need a native
+   speaker as much as a clinician.
+2. **Verify the Tele-MANAS number (14416).** A wrong number in a crisis is worse than no
+   number. Is it the right first call for rural users, or is there a faster state service?
+3. Decide: should a safeguarding trigger **also** run physical triage? Someone who has
+   swallowed pesticide needs both a crisis response and an ambulance. DS-031 would fire
+   on the same text, but we currently return no colour. Is that right?
+
+### CR-006 — Clarification questions
+
+**Config:** `configs/questions.yaml` · **Status:** `draft_needs_clinician_signoff`
+
+15 questions, asked only when the answer could change the colour (a "near miss" rule).
+Budget: 3 questions, 90 seconds.
+
+**We need you to:** check these are the right questions and the right wording. They must
+be answerable by a frightened family member, not a clinician. Also: three of them are
+phrased positively with `invert: true` ("is the person awake?" where NO means unconscious
+is present), because asking "is the person unconscious?" invites a confused answer.
+Inverted logic is a classic bug source — is the trade worth it?
+
+### CR-007 — Facility capability requirements
+
+**Config:** `configs/facilities_sample.yaml` · **Status:** `FAKE_SAMPLE_DATA_DO_NOT_DEPLOY`
+
+The facilities themselves are **invented** and clearly labelled as such. What needs
+review is the mapping from situation to required capability: snakebite → antivenom,
+poisoning → emergency, pregnancy → obstetric care.
+
+**We need you to:** confirm that mapping, and tell us whether the system should say
+"call ahead and confirm antivenom is in stock" (it currently does, because stock-outs
+are common). Also: distances are straight-line, not by road — acceptable as a first
+version if clearly labelled?
+
+| ID | Item | Config file | Source | Status | Reviewer | Date |
+|---|---|---|---|---|---|---|
+| CR-005 | Self-harm triggers, crisis actions, Tele-MANAS number | `configs/safeguarding.yaml` | `source: TODO` — helpline numbers must be re-verified | `draft_needs_clinician_signoff` | — | — |
+| CR-006 | 15 clarification questions, 3 with inverted logic | `configs/questions.yaml` | `source: TODO` | `draft_needs_clinician_signoff` | — | — |
+| CR-007 | Situation → required facility capability | `configs/facilities_sample.yaml` | `source: TODO` | `draft_needs_clinician_signoff` | — | — |
