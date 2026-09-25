@@ -32,6 +32,13 @@ dependencies = [
     # data. Neither package may be imported from gramsaathi.core (Hard Rule 1).
     "langgraph>=0.2",
     "ollama>=0.3",
+    # Phase 6: edge compression. onnxruntime is what would actually run on the
+    # phone; onnx and the quantizer are build-time tools.
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+    # torch 2.14's ONNX exporter delegates to onnxscript; without it
+    # torch.onnx.export raises ModuleNotFoundError at call time.
+    "onnxscript>=0.1",
 ]
 
 [project.optional-dependencies]
@@ -59,6 +66,9 @@ filterwarnings = [
     # patterns. We supply only phrase rules, so this is expected and noisy.
     "ignore:\\[W036\\]:UserWarning",
     "ignore:Importing 'parser.split_arg_string':DeprecationWarning",
+    # torch 2.14's ONNX exporter emits deprecation notices from its own internals.
+    "ignore::DeprecationWarning:torch.onnx",
+    "ignore:.*setup_onnx_logging.*:DeprecationWarning",
 ]
 
 [tool.ruff]

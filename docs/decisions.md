@@ -613,3 +613,93 @@ in through a convenient import.
 
 The referral agent is also deterministic — choosing a hospital in an emergency is not a
 job for a language model, and the answer must be identical with Ollama stopped.
+
+---
+
+## D-030 — Dynamic INT8 quantisation, for now
+
+**Date:** 2026-09-25 · **Phase:** 6
+
+**Decision:** `dynamic_int8` is the default scheme — weights quantised ahead of time,
+activation scales computed per batch at run time.
+
+**Alternatives considered:**
+- **Static quantisation** — faster still, but needs a calibration set that is
+  representative of real inputs. Ours would be 64 MIMIC demo patients of clinician-written
+  English, which is not representative of Hindi speech from a village. Calibrating on
+  that would bake in the wrong activation ranges and we would not find out until the
+  field. Revisit when there is real data.
+- **Float16** — roughly 2x, poorly supported on cheap ARM CPUs, and 2x is not enough
+  (see below).
+- **QAT** — the best accuracy, but it requires a full retraining loop and we have no
+  trained model yet. A Phase 9 comparison if the INT8 accuracy cost proves material.
+
+**Why:** dynamic needs no calibration data, which is exactly the constraint we are under,
+and the build plan names it as the starting point. `QuantType.QInt8` rather than QUInt8
+because signed is the better-supported path on ARM.
+
+---
+
+## D-031 — The CORAL head adds its cut points explicitly, not by broadcasting
+
+**Date:** 2026-09-25 · **Phase:** 6
+
+**Decision:** `CoralHead.forward` expands the projection to (batch, 2) before adding the
+cut points, instead of relying on PyTorch broadcasting.
+
+**What happened:** the original `self.projection(pooled) + self.cut_points` is correct
+PyTorch and exports to ONNX as a MatMul followed by an Add. onnxruntime's INT8 quantiser
+recognises that pattern as a fused bias — and then fails at run time, because the "bias"
+has 2 elements while the MatMul produces 1 column:
+
+    bias tensor's element count must equal B's last dimension (1), but got 2
+
+**Why it matters beyond the fix:** this is a Phase 4 design decision (shared weights, one
+bias per cut point — the thing that guarantees the ordering) colliding with a Phase 6
+deployment constraint. It could only be found by actually quantising, which is an argument
+for building the edge pipeline early rather than at the end.
+
+A test asserts the expand is a pure refactor — same numbers, different graph — and another
+runs a quantised CORAL model to catch a regression.
+
+---
+
+## D-032 — Model size must include ONNX external-data sidecars
+
+**Date:** 2026-09-25 · **Phase:** 6
+
+**Decision:** `file_size_mb` sums every file sharing the model's stem, not just the
+`.onnx`.
+
+**What happened:** ONNX stores large tensors in a separate `.data` file beside the graph,
+and torch 2.14's exporter does this for models of any size. The first benchmark run
+reported **0.0 MB** for a 17 MB model, because the `.onnx` file is 26 KB of structure and
+every weight lives in the sidecar.
+
+**Why this one is worth recording:** the headline deliverable of Phase 6 is a size table.
+A measurement error of 600x in the one number the phase exists to produce would have
+gone straight into the paper looking like a spectacular result. The benchmark now also
+flags any model reporting under 0.01 MB as implausible.
+
+---
+
+## D-033 — Compression is measured on architecture, and labelled as such
+
+**Date:** 2026-09-25 · **Phase:** 6
+
+**Decision:** `scripts/compress.py --architecture-only` builds the model from its config
+with random weights, and reports size and latency while showing accuracy as unmeasured.
+
+**Why this is legitimate:** an INT8 model occupies the same bytes and executes the same
+kernels whether its weights were trained or randomised. Size and latency are properties of
+the architecture; only accuracy depends on the weights. So the RQ4 size and latency
+numbers are real today, and the accuracy delta honestly is not.
+
+**Why it was necessary:** the MuRIL download (≈900 MB) stalled at zero bytes on this
+connection. Waiting would have blocked the phase on bandwidth for numbers that do not
+depend on the weights anyway.
+
+**The discipline it requires:** the report prints "RANDOM WEIGHTS — size and latency only"
+at the top, and unmeasured accuracy renders as an em dash. A test asserts it never renders
+as `0.0%`, because an unmeasured number that looks like a measured bad one is worse than
+no number at all.

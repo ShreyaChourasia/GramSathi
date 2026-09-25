@@ -35,8 +35,17 @@ class CoralHead(nn.Module):
         self.cut_points = nn.Parameter(torch.zeros(N_CLASSES - 1))
 
     def forward(self, pooled: torch.Tensor) -> torch.Tensor:
-        """Return the two cumulative logits, shape (batch, 2)."""
-        return self.projection(pooled) + self.cut_points
+        """Return the two cumulative logits, shape (batch, 2).
+
+        The projection is expanded to (batch, 2) EXPLICITLY before adding the
+        cut points, rather than relying on broadcasting. Both compute the same
+        thing in PyTorch, but broadcasting exports to ONNX as a MatMul followed
+        by an Add that onnxruntime's INT8 quantiser mistakes for a fused bias —
+        and then fails at run time because the bias has 2 elements while the
+        MatMul produces 1 column. Being explicit keeps the model quantisable,
+        which is the whole point of Phase 6. See decisions.md D-031.
+        """
+        return self.projection(pooled).expand(-1, self.cut_points.shape[0]) + self.cut_points
 
     @staticmethod
     def to_class_logits(cumulative: torch.Tensor) -> torch.Tensor:
