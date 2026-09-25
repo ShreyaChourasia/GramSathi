@@ -64,7 +64,7 @@ temperature 36.7 °C — the quick check that unit handling is correct.
 
 Under the PhysioNet data use agreement these must be processed **locally only**.
 No assistant reads, prints or greps them; `.claude/settings.json` denies reads of
-those directories. The workflow is: we write the code, Priyam runs it, and only
+those directories. The workflow is: we write the code, Shreya runs it, and only
 **aggregate output** (counts, medians, metric tables) is shared back.
 `scripts/build_dataset.py` and `loaders.summarise()` are built to print aggregates
 only, so they are safe to run on the full dataset and paste the output.

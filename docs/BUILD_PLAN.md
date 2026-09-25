@@ -15,7 +15,7 @@ Phases 0–4 are the research core. 5 adds agents. 6–8 make it deployable. 9 p
 - `pyproject.toml` (package `gramsaathi`, src layout), Python 3.11 environment, core dependencies only for now: pandas, pyarrow, pydantic, pyyaml, scikit-learn, pytest, hypothesis, ruff.
 - `Makefile` with `setup`, `test`, `lint`, `format`.
 - Full folder layout from CLAUDE.md, with `__init__.py` files and a one-line docstring in each package saying what belongs there.
-- If the demo ZIP is in the project folder, unzip it into `data/raw/mimic-iv-ed-demo-2.2/`. If not, tell Priyam exactly where to put it.
+- If the demo ZIP is in the project folder, unzip it into `data/raw/mimic-iv-ed-demo-2.2/`. If not, tell Shreya exactly where to put it.
 - `.claude/settings.json` already exists (denies reads of the credentialed data folders). Keep it; do not loosen it.
 - `tests/test_smoke.py`: package imports; demo `triage` table loads if present (skip cleanly if absent).
 - `tests/test_architecture.py`: scans every file in `src/gramsaathi/core/` and fails if it imports `ollama`, `langgraph`, `langchain`, `openai`, `anthropic`, `requests`, `httpx`, `urllib`, `socket`, or anything from `gramsaathi.agents`.
@@ -122,7 +122,7 @@ Input: `"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar
 **Goal:** four bounded agents around the core, each with a deterministic fallback.
 
 **Build**
-- Check Ollama is installed and running with `llama3.1:8b`; if not, give Priyam exact install commands and continue with fallbacks.
+- Check Ollama is installed and running with `llama3.1:8b`; if not, give Shreya exact install commands and continue with fallbacks.
 - `agents/llm.py`: Ollama client with timeouts and retries; if unreachable, raises a typed error that triggers fallbacks.
 - `agents/intake.py`: finds **near-miss rules** (some but not all conditions satisfied), picks the most useful question from `configs/questions.yaml` (bilingual, draft), max 3 questions, max 90 seconds. Fallback: scripted question tree.
 - `agents/verify.py`: may escalate or set GREY. Output passes through a code-level clamp — it can never lower the core level.
@@ -143,7 +143,7 @@ Input: `"Papa ke seene mein subah se bhaaripan hai, saans phool rahi hai, bukhar
 
 **Build**
 - Knowledge distillation from the best Phase 4 model to a smaller student.
-- ONNX export; INT8 quantization (start with dynamic quantization; Priyam may prefer another scheme — ask).
+- ONNX export; INT8 quantization (start with dynamic quantization; Shreya may prefer another scheme — ask).
 - `edge/bench.py`: model size, p50/p95 CPU latency, peak memory, and accuracy / RED-sensitivity delta versus full precision.
 - Parity test: agreement rate between full-precision and quantized predictions.
 

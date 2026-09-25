@@ -7,7 +7,7 @@ place they review them all.
 **Clinical co-investigator:** _not yet confirmed_
 **Last reviewed:** _never_
 
-Neither Priyam nor Claude is a doctor. Nothing here is validated. The system is a
+Neither Shreya nor Claude is a doctor. Nothing here is validated. The system is a
 screening and referral aid: it never diagnoses and never advises treatment.
 
 ---

@@ -5,7 +5,7 @@ description = "Screening-level triage assistant for ASHA workers in rural India"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = { text = "MIT" }
-authors = [{ name = "Priyam" }]
+authors = [{ name = "Shreya" }]
 
 # Phase 0-2 only. ML/agent/edge deps are added in their own phases so the
 # environment stays small and installable on a laptop.

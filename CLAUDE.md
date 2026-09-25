@@ -7,7 +7,7 @@ The phase-by-phase plan lives in `docs/BUILD_PLAN.md`. Read the relevant phase b
 
 ## Who you are working with
 
-Priyam — 4th-year B.Tech AI & ML student at BIT Mesra, building this as a research project and working prototype.
+Shreya — 4th-year B.Tech AI & ML student at BIT Mesra, building this as a research project and working prototype.
 
 - Strong in: ML systems, on-device inference, quantization, performance work. Don't over-explain those.
 - New to: clinical NLP, agent frameworks (LangGraph), backend/app development, medical datasets.
@@ -61,7 +61,7 @@ These are safety properties. Each one must be enforced **in code and in tests**,
 
 - `data/` is **always** in `.gitignore`. Never commit anything inside it.
 - **MIMIC-IV-ED demo** (`data/raw/mimic-iv-ed-demo-2.2/`) is open access. You may read and inspect it freely.
-- **Full MIMIC-IV-ED and MIMIC-IV-Ext CDS** (`data/raw/mimic-iv-ed/`, `data/raw/mimic-iv-ext-cds/`) are credentialed under a PhysioNet data use agreement. **You must never read, open, cat, head, grep or print rows from these directories.** Doing so would send patient-level data to an external service, which the agreement forbids. Instead: write the code, tell Priyam the command to run, and only look at **aggregate outputs** (counts, means, metric tables) that the code prints.
+- **Full MIMIC-IV-ED and MIMIC-IV-Ext CDS** (`data/raw/mimic-iv-ed/`, `data/raw/mimic-iv-ext-cds/`) are credentialed under a PhysioNet data use agreement. **You must never read, open, cat, head, grep or print rows from these directories.** Doing so would send patient-level data to an external service, which the agreement forbids. Instead: write the code, tell Shreya the command to run, and only look at **aggregate outputs** (counts, means, metric tables) that the code prints.
 - Full MIMIC data must only ever be processed locally. The agent LLM for anything touching it is local Ollama only.
 - **KTAS dataset** (`data/raw/ktas/data.csv`, from Kaggle "Emergency Service - Triage Application"): 1,267 rows, **semicolon-separated**, **cp1254 encoding**. Label = `KTAS_expert`. Open data; fine to inspect.
 - Hand-built evaluation sets we create ourselves (negation stress set, vignettes) live in `evalsets/` and **are** committed.
@@ -73,7 +73,7 @@ These are safety properties. Each one must be enforced **in code and in tests**,
 
 ## CLINICAL CONTENT RULES
 
-- Priyam is not a doctor and neither are you. **No clinical rule, mapping, threshold or question is ever final** until the clinical co-investigator signs it off.
+- Shreya is not a doctor and neither are you. **No clinical rule, mapping, threshold or question is ever final** until the clinical co-investigator signs it off.
 - Every clinical item lives in `configs/*.yaml` with a `status: draft_needs_clinician_signoff` field and a `source:` field (e.g. `IMNCI general danger signs`, or `source: TODO`).
 - Every draft item is listed in `docs/CLINICAL_REVIEW.md` so the clinician can review everything in one place.
 - Do not invent medical facts. If unsure of a clinical detail, write `source: TODO` and flag it rather than guessing.
@@ -155,7 +155,7 @@ GramSathi/
 
 1. **Start:** read the phase in `docs/BUILD_PLAN.md`. Restate the goal in 2–3 sentences, list the files you'll create, and wait for "go".
 2. **Build** in small steps. Run tests as you go.
-3. **Ask, don't guess**, whenever something needs Priyam's decision or clinical input.
+3. **Ask, don't guess**, whenever something needs Shreya's decision or clinical input.
 4. **If data is missing** (e.g. full MIMIC not approved yet), use the demo or small fixtures. Never fabricate data.
 5. **Finish:** run `make test` and `make lint`. Write `docs/phase-notes/phase-N.md` in plain English (what was built, why, how to run it, what is still a placeholder or draft). Update **Current status** below. Commit. Then **stop** and summarise.
 
